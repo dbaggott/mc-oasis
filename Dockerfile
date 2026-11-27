@@ -257,6 +257,11 @@ COPY --from=grim /out/ /plugins/
 # ClickVillagers' turns on trade resetting and turns off its villager hoppers
 # and update check.
 # Simple Voice Chat's turns recording off: some players are minors.
+# SimpleVoice-Geyser's, for the voice page that lets players without the
+# Simple Voice Chat mod, Bedrock players among them, talk from a browser,
+# turns off the page's text chat, so chat stays in game where mutes and
+# OasisFilter see it; its default group, which OasisVoice would refuse; and
+# its update check.
 # TradeCycle's keeps only its swap-hands-key trigger: its sneak-click one is
 # ClickVillagers' pickup.
 # TAB's turns on its spectator fix, so a player in spectator doesn't show as

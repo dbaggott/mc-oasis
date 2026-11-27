@@ -391,6 +391,24 @@ check_settings "$name" value "$(printf '%s\t%s\t%s' \
   plugins/Geyser-Spigot/extensions/mcxboxbroadcast/config.yml "\$['friend-sync']['expiry']['enabled']" false)" || exit 1
 echo "MCXboxBroadcast keeps friends who haven't joined lately"
 
+# The repo's SimpleVoice-Geyser config, by the settings it changes from the
+# file the pinned build ships, read back from the file the plugin loaded: it
+# adds missing keys at start, and its join message is a list, which
+# repo_settings can't read. Web chat is off, so text chat stays in game where
+# mutes and the filter see it; its default group is off, since OasisVoice
+# refuses every group but its own.
+svg_config=plugins/SimpleVoice-Geyser/config.yml
+check_settings "$name" value "$(printf '%s\t%s\t%s\n' \
+  "$svg_config" "\$['client']['web-chat-enabled']" false \
+  "$svg_config" "\$['server']['group']['default']['enabled']" false \
+  "$svg_config" "\$['updatechecker']['enable']" false)" || exit 1
+echo "SimpleVoice-Geyser has web chat, its default group and its update check off"
+if ! docker exec "$name" curl --silent --fail --output /dev/null http://localhost:8080/; then
+  echo "error: SimpleVoice-Geyser's voice page isn't served on port 8080" >&2
+  exit 1
+fi
+echo "SimpleVoice-Geyser serves its voice page on port 8080"
+
 # The Bedrock side of Technoblade's crown: Geyser's packs/ holds the repo's
 # Bedrock pack, Geyser took it without complaint, and OasisTechnoblade defined
 # the entity property that pack draws the crown by. A pack Geyser can't read is

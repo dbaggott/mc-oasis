@@ -1,0 +1,129 @@
+client:
+
+  # default: 30
+  # Timeout in seconds
+  # WARNING: Developer has disabled timeout enforcement for current dev builds.
+  vctimeout: 30
+
+  # default: 2
+  # Idle websocket timeout in minutes
+  idletimeout: 2
+
+  # default: false
+  # Only allow bedrock players to join the chat
+  requireBedrock: false
+
+  # default: true
+  # Allows bedrock clients to open the SVG menu via emotes.
+  # WARNING: Make sure off-hand-emote is disabled in Geyser to avoid conflicts.
+  useEmoteForSVG: true
+
+  # default: true
+  # Allows players using web-chat to chat in-game
+  web-chat-enabled: false
+
+  join-message:
+
+    #default: true
+    # Enables join messages for web clients.
+    enabled: true
+
+    # Default: provided below
+    # The text svg sends when a player joins
+    text:
+      - "This Server Uses SimpleVoice-Geyser."
+      - "To set it up, run /svg pswd [password],"
+      - "Then join Via the server's SVG website."
+
+
+  allowedTypes:
+
+    # default: true
+    # When true, listed client types are blocked. When false, only listed client types are allowed.
+    isBlackList: true
+
+    # default: no client types listed
+    # Client type names to use with the blacklist/whitelist mode above.
+    # Uncomment one or both entries below when using blacklist/whitelist mode.
+    list:
+      # - Web
+      # - Svg-App
+
+server:
+
+  group:
+
+    # Settings for the default group for SVG web players.
+    default:
+
+      # default: true
+      # Decides whether the SVG group is created for players who use the website.
+      enabled: false
+
+      # default: 1a2b
+      # Controls the default group's password.
+      password: 1a2b
+
+      # default: false
+      # Force assigning the default SVG group even when a user already has a group.
+      force-on-web-join: false
+
+  # default: 8080
+  # Port server will run on.
+  port: 8080
+
+  # default: 0.0.0.0
+  # Address server binds to; use 127.0.0.1 to only allow host-local access.
+  bind-address: 0.0.0.0
+
+  # default: /
+  # Context path for hosting SVG web UI behind proxies/subpaths.
+  context-path: /
+
+  audio:
+
+    # default: auto
+    # Audio transport preference: auto | legacy | svg-v2
+    transport-mode: auto
+
+    # default: true
+    # During migration, fallback to legacy transport for incompatible clients.
+    allow-legacy-fallback: true
+
+    mic:
+      # default: true
+      # Allow PCM microphone uploads for older clients, including SVG-App 1.0.2.
+      # Set false to require an Opus-capable microphone client, independently of receive mode.
+      allowLegacy: true
+
+proxy:
+
+  # Set true when this server is running behind the SVG Velocity proxy.
+  enabled: false
+
+  # URL of Velocity's player-state endpoint, for example http://127.0.0.1:8080/api/player-state.
+  control-url: ""
+
+  # Must match Velocity's proxy.shared_secret.
+  shared-secret: ""
+
+  # default: true
+  # Verify TLS certificates when control-url uses https.
+  # Set false only if Velocity terminates TLS with a self-signed certificate.
+  verify-ssl: true
+
+  token-ttl-seconds: 120
+
+# default: false
+# Debug logs
+# Do NOT use this in production. This will very quickly fill up your server logs.
+debug: false
+
+# default: true
+# Check for plugin updates on startup.
+updatechecker:
+  enable: false
+
+# default: 0.1.1-dev-migration1
+# Internal config schema marker used for migration tracking.
+config-version: 0.1.1-dev-migration1
