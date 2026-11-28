@@ -542,8 +542,10 @@ echo "/staff registered"
 # OasisSilence's /silence and /unsilence, from the console, which needs no
 # permission. That a silenced player is refused in chat and voice chat, and
 # staff aren't, takes players.
-for step in "silence:Chat has been silenced." "silence:Chat is already silenced." \
-    "unsilence:Chat is no longer silenced." "unsilence:Chat isn't silenced."; do
+for step in "silence:Chat and voice chat have been silenced." \
+    "silence:Chat and voice chat are already silenced." \
+    "unsilence:Chat and voice chat have been unsilenced." \
+    "unsilence:Chat and voice chat aren't silenced."; do
   reply="$(rcon "${step%%:*}")"
   if [[ "$reply" != *"${step#*:}"* ]]; then
     echo "error: /${step%%:*} answered the console with '${reply}', not '${step#*:}'" >&2
