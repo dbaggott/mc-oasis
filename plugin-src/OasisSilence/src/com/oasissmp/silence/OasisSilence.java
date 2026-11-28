@@ -29,7 +29,7 @@ import org.bukkit.plugin.java.JavaPlugin;
  * {@value #PERMISSION} and the console. While chat is silenced, only players
  * with the permission can chat, send a message with a command
  * ({@link MessageCommands}) or be heard in voice chat, nearby or in a group.
- * Anyone else is told chat is silenced instead.
+ * Anyone else is told chat, or voice chat, is silenced instead.
  *
  * <p>Silence lasts until {@code /unsilence} or the server stops: it isn't saved.
  */
@@ -39,6 +39,8 @@ public final class OasisSilence extends JavaPlugin implements Listener, Voicecha
 
     private static final Component SILENCED =
             Component.text("Chat is currently silenced.", NamedTextColor.RED);
+    private static final Component VOICE_SILENCED =
+            Component.text("Voice chat is currently silenced.", NamedTextColor.RED);
 
     // Read by chat and the voice thread as well as the main thread.
     private volatile boolean silenced;
@@ -49,9 +51,9 @@ public final class OasisSilence extends JavaPlugin implements Listener, Voicecha
         getServer().getPluginManager().registerEvents(this, this);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             event.registrar().register(silenceCommand("silence", true),
-                    "Silence chat and voice chat for everyone but admins and owners");
+                    "Silences chat and voice chat for everyone except admins and owners");
             event.registrar().register(silenceCommand("unsilence", false),
-                    "Let everyone chat and talk in voice chat again");
+                    "Unsilences chat and voice chat for everyone");
         });
         BukkitVoicechatService service =
                 getServer().getServicesManager().load(BukkitVoicechatService.class);
@@ -104,7 +106,7 @@ public final class OasisSilence extends JavaPlugin implements Listener, Voicecha
         event.cancel();
         // isEnabled: packets keep coming while the server stops, after this plugin is disabled.
         if (reminders.due(player.getUniqueId(), Instant.now()) && isEnabled()) {
-            getServer().getScheduler().runTask(this, () -> ((Audience) player).sendActionBar(SILENCED));
+            getServer().getScheduler().runTask(this, () -> ((Audience) player).sendActionBar(VOICE_SILENCED));
         }
     }
 
