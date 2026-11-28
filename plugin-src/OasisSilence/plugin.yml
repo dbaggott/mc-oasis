@@ -1,0 +1,10 @@
+name: OasisSilence
+version: 1.0.0
+main: com.oasissmp.silence.OasisSilence
+api-version: '26.3'
+description: Silences chat and voice chat for everyone but admins and owners with /silence, until /unsilence
+depend: [voicechat]
+permissions:
+  oasissilence.silence:
+    description: Silence and unsilence chat, and keep talking while it's silenced
+    default: false

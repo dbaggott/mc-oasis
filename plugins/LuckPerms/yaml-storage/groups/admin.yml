@@ -3,7 +3,8 @@
 # Finds the dragon egg with /egg. Sees and changes any player's inventory and
 # ender chest, online or not, with /invsee and /endersee, owners' included;
 # InvSee++ logs what each one takes and gives to its own log file. Joins the
-# Staff VC voice group.
+# Staff VC voice group. Silences chat and voice chat with /silence, and keeps
+# talking while it's silenced.
 name: admin
 permissions:
 - grim.alerts
@@ -48,6 +49,7 @@ permissions:
 - minecraft.command.teleport
 - oasisegg.locate
 - oasisfilter.notify
+- oasissilence.silence
 - oasisvoice.admin-group
 - weight.9
 parents:

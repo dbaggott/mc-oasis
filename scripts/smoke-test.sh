@@ -539,6 +539,19 @@ for duty in onduty offduty; do
 done
 echo "/staff registered"
 
+# OasisSilence's /silence and /unsilence, from the console, which needs no
+# permission. That a silenced player is refused in chat and voice chat, and
+# staff aren't, takes players.
+for step in "silence:Chat has been silenced." "silence:Chat is already silenced." \
+    "unsilence:Chat is no longer silenced." "unsilence:Chat isn't silenced."; do
+  reply="$(rcon "${step%%:*}")"
+  if [[ "$reply" != *"${step#*:}"* ]]; then
+    echo "error: /${step%%:*} answered the console with '${reply}', not '${step#*:}'" >&2
+    exit 1
+  fi
+done
+echo "/silence and /unsilence silence chat and let it go"
+
 # OasisLocator's /locatorbar is registered, by the console being refused it.
 # That opting out hides a player both ways takes two players, which this can't be.
 reply="$(rcon locatorbar off)"
@@ -587,7 +600,7 @@ echo "/rules registered"
 # LibertyBans' /mute and /ban by its plain name, and neither a namespaced label
 # nor /commands itself. Which ones a player is shown takes a player.
 reply="$(rcon commands | sed 's/\x1b\[[0-9;]*m//g')"
-for command in ban egg end graves locatorbar mute rules staff technoblade; do
+for command in ban egg end graves locatorbar mute rules silence staff technoblade unsilence; do
   if [[ "$reply" != *"/${command} - "* ]]; then
     echo "error: /commands didn't list /${command}: '${reply}'" >&2
     exit 1
