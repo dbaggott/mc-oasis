@@ -29,7 +29,7 @@ import org.bukkit.plugin.java.JavaPlugin;
  * {@value #PERMISSION} and the console. While chat is silenced, only players
  * with the permission can chat, send a message with a command
  * ({@link MessageCommands}) or be heard in voice chat, nearby or in a group.
- * Anyone else is told chat, or voice chat, is silenced instead.
+ * Anyone else is told chat is silenced instead, or voice chat when they talk in it.
  *
  * <p>Silence lasts until {@code /unsilence} or the server stops: it isn't saved.
  */
