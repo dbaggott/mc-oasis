@@ -49,7 +49,7 @@ public final class OasisSilence extends JavaPlugin implements Listener, Voicecha
         getServer().getPluginManager().registerEvents(this, this);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             event.registrar().register(silenceCommand("silence", true),
-                    "Silence chat and voice chat for everyone but staff");
+                    "Silence chat and voice chat for everyone but admins and owners");
             event.registrar().register(silenceCommand("unsilence", false),
                     "Let everyone chat and talk in voice chat again");
         });
@@ -102,14 +102,15 @@ public final class OasisSilence extends JavaPlugin implements Listener, Voicecha
             return;
         }
         event.cancel();
-        if (reminders.due(player.getUniqueId(), Instant.now())) {
+        // isEnabled: packets keep coming while the server stops, after this plugin is disabled.
+        if (reminders.due(player.getUniqueId(), Instant.now()) && isEnabled()) {
             getServer().getScheduler().runTask(this, () -> ((Audience) player).sendActionBar(SILENCED));
         }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
-        if (silenced) {
+        if (refuses(event.getPlayer())) {
             ((Audience) event.getPlayer()).sendMessage(SILENCED);
         }
     }
@@ -142,6 +143,7 @@ public final class OasisSilence extends JavaPlugin implements Listener, Voicecha
             return 0;
         }
         silenced = silence;
+        reminders.clear();
         getLogger().info(source.getSender().getName() + (silence ? " silenced" : " unsilenced") + " chat");
         Component notice = silence
                 ? Component.text("Chat has been silenced.", NamedTextColor.GOLD)

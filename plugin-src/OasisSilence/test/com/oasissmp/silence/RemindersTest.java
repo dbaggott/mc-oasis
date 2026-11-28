@@ -29,6 +29,10 @@ public final class RemindersTest {
         check(failures, reminders.due(player, NOW.plus(Reminders.INTERVAL).plusMillis(1)),
                 "a forgotten player is reminded straight away");
 
+        reminders.clear();
+        check(failures, reminders.due(player, NOW.plus(Reminders.INTERVAL).plusMillis(2)),
+                "after clearing, a player is reminded straight away");
+
         if (!failures.isEmpty()) {
             failures.forEach(System.err::println);
             System.exit(1);
