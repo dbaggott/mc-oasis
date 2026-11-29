@@ -180,7 +180,8 @@ ENV ONLINE_MODE=true \
 # Bedrock players can't chat while the server requires secure profiles: chat
 # signing, behind Mojang's chat reports, is Java-only, so a Floodgate player
 # never has the Mojang-signed key it asks for. Java players with one still sign
-# their messages; only a Java client that leaves signing out is let through.
+# their messages, but any player without one now chats unsigned, out of reach
+# of Mojang's chat reports, so moderating that chat is the server's own job.
 ENV ENFORCE_SECURE_PROFILE=false
 
 # The server-list icon. OVERRIDE_ICON makes the image's copy replace the one

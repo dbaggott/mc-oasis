@@ -442,14 +442,16 @@ if ! grep --quiet --fixed-strings '[OasisTechnoblade] Defined the Bedrock entity
 fi
 echo "Geyser has the Bedrock pack and the crown's entity property"
 
-# The required Java resource pack: server.properties carries the URL, SHA-1,
-# enforcement and prompt the image sets. CI checks that URL and SHA-1 against
-# the pack the site build carries.
+# server.properties carries what the image sets: the required Java resource
+# pack's URL, SHA-1, enforcement and prompt, and secure profiles not required,
+# without which Bedrock players can't chat. CI checks that URL and SHA-1
+# against the pack the site build carries.
 pack_env="$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$image")"
 pack_env_value() { sed -n "s/^$1=//p" <<<"$pack_env"; }
 properties="$(docker exec --user 1000 "$name" cat /data/server.properties)"
 for setting in "resource-pack RESOURCE_PACK" "resource-pack-sha1 RESOURCE_PACK_SHA1" \
-    "require-resource-pack RESOURCE_PACK_ENFORCE" "resource-pack-prompt RESOURCE_PACK_PROMPT"; do
+    "require-resource-pack RESOURCE_PACK_ENFORCE" "resource-pack-prompt RESOURCE_PACK_PROMPT" \
+    "enforce-secure-profile ENFORCE_SECURE_PROFILE"; do
   read -r key variable <<<"$setting"
   expected="$(pack_env_value "$variable")"
   # server.properties escapes `:` as `\:`.
@@ -463,14 +465,7 @@ if grep --quiet --fixed-strings 'resource pack prompt' <<<"$(docker logs "$name"
   echo "error: the server couldn't read the resource pack prompt" >&2
   exit 1
 fi
-echo "the Java resource pack is required, at the image's URL and SHA-1"
-
-# Bedrock players can chat only while secure profiles aren't required.
-if [[ "$(sed -n 's/^enforce-secure-profile=//p' <<<"$properties")" != false ]]; then
-  echo "error: server.properties requires secure profiles, so Bedrock players can't chat" >&2
-  exit 1
-fi
-echo "secure profiles aren't required, so Bedrock players can chat"
+echo "the Java resource pack is required, at the image's URL and SHA-1, and secure profiles aren't"
 
 # The Dockerfile's RCON_CMDS_STARTUP. The image runs them through RCON once the
 # server listens and only logs a failure, so what they set is checked below,
