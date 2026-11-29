@@ -14,7 +14,7 @@ const getUserMedia = navigator.mediaDevices?.getUserMedia?.bind(navigator.mediaD
 if (getUserMedia) {
   navigator.mediaDevices.getUserMedia = (constraints) =>
     getUserMedia(
-      typeof constraints?.audio === "object"
+      constraints?.audio && typeof constraints.audio === "object"
         ? { ...constraints, audio: { ...constraints.audio, echoCancellation: true } }
         : constraints,
     );
