@@ -1,24 +1,11 @@
 // The voice page's own behaviour, beside the plugin's scripts: the website's
 // sky for the visitor's hour, the edition question remembered for their next
-// visit, the password's show/hide button, and echo cancellation on the
-// microphone.
+// visit, the password's show/hide button, and the join button's Start/Stop
+// label.
+//
+// It leaves the plugin's microphone constraints alone: forcing
+// echoCancellation on them stopped the page detecting speech in Zen on macOS.
 import { skyFor } from "../site/sky.js";
-
-// The plugin captures the microphone with echo cancellation off, so everyone
-// hears their own voice back from a player on speakers, which players' parents
-// may want them on rather than headphones. Its noise suppression and automatic
-// gain control stay off: upstream turned all three off for a robotic-sounding
-// voice (SimpleVoice-Geyser pull request 52), and the echo canceller suppresses
-// leftover echo on its own.
-const getUserMedia = navigator.mediaDevices?.getUserMedia?.bind(navigator.mediaDevices);
-if (getUserMedia) {
-  navigator.mediaDevices.getUserMedia = (constraints) =>
-    getUserMedia(
-      constraints?.audio && typeof constraints.audio === "object"
-        ? { ...constraints, audio: { ...constraints.audio, echoCancellation: true } }
-        : constraints,
-    );
-}
 
 document.documentElement.dataset.sky = skyFor(
   new URLSearchParams(location.search).get("sky"),
