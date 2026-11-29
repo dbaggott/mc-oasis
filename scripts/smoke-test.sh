@@ -465,6 +465,13 @@ if grep --quiet --fixed-strings 'resource pack prompt' <<<"$(docker logs "$name"
 fi
 echo "the Java resource pack is required, at the image's URL and SHA-1"
 
+# Bedrock players can chat only while secure profiles aren't required.
+if [[ "$(sed -n 's/^enforce-secure-profile=//p' <<<"$properties")" != false ]]; then
+  echo "error: server.properties requires secure profiles, so Bedrock players can't chat" >&2
+  exit 1
+fi
+echo "secure profiles aren't required, so Bedrock players can chat"
+
 # The Dockerfile's RCON_CMDS_STARTUP. The image runs them through RCON once the
 # server listens and only logs a failure, so what they set is checked below,
 # from these lines: one command each, without the `\n\` or closing quote.
