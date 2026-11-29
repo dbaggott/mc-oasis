@@ -1,11 +1,25 @@
 // The voice page's own behaviour, beside the plugin's scripts: the website's
 // sky for the visitor's hour, the edition question remembered for their next
-// visit, the password's show/hide button, and the join button's Start/Stop
-// label.
-//
-// It leaves the plugin's microphone constraints alone: forcing
-// echoCancellation on them stopped the page detecting speech in Zen on macOS.
+// visit, the password's show/hide button, the join button's Start/Stop label,
+// and echo cancellation on the microphone.
 import { skyFor } from "../site/sky.js";
+
+// The plugin captures the microphone with echo cancellation off, so everyone
+// hears their own voice back from a player on speakers, which players' parents
+// may want them on rather than headphones. Automatic gain control comes on with
+// it: the plugin sends only what its fixed-threshold voice detector calls
+// speech, and in Zen (Firefox) on macOS the echo canceller alone was measured
+// leaving speech below that threshold. Noise suppression stays off, as the
+// plugin has it.
+const getUserMedia = navigator.mediaDevices?.getUserMedia?.bind(navigator.mediaDevices);
+if (getUserMedia) {
+  navigator.mediaDevices.getUserMedia = (constraints) =>
+    getUserMedia(
+      constraints?.audio && typeof constraints.audio === "object"
+        ? { ...constraints, audio: { ...constraints.audio, echoCancellation: true, autoGainControl: true } }
+        : constraints,
+    );
+}
 
 document.documentElement.dataset.sky = skyFor(
   new URLSearchParams(location.search).get("sky"),
