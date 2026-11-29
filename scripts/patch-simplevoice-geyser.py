@@ -17,7 +17,10 @@ the form and keeps the warning and the confirm check:
   existing `return true`.
 - `invokestatic GeyserHook.isEnabled` becomes `iconst_0; nop; nop`, so the `ifeq`
   after it always skips the form.
-PswdCommand's usage line gains the `confirm` the check asks for.
+PswdCommand's usage line gains the `confirm` the check asks for, and says a
+password can't have spaces: the command takes the word after `pswd` as the
+password and any word after that as the confirm, so a password with a space is
+silently cut to its first word.
 
 Each class's sha256 is pinned: a different SimpleVoice-Geyser fails here, to be
 checked for the code its patch rewrites and pinned again, rather than patched
@@ -52,7 +55,7 @@ PATCHES = {
         "38719147b7948d08c2a40f5f5029b678140c1cf7dad75ff081f0ecfcf1aa2499",
         # \u0001 marks where the string concatenation puts each argument.
         utf8_constant("\u0001\u0001Usage: /svg pswd <password>"),
-        utf8_constant("\u0001\u0001Usage: /svg pswd <password> confirm"),
+        utf8_constant("\u0001\u0001Usage: /svg pswd <password> confirm. Your password can't have spaces."),
     ),
 }
 

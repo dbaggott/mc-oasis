@@ -1086,12 +1086,12 @@ echo "WorldGuard's region message delay is 1500 ms"
 # The image's SimpleVoice-Geyser is the one scripts/patch-simplevoice-geyser.py
 # wrote: SvgCommand returns at once when /svg pswd has no password (ifnull to
 # return true, then iconst_0 where GeyserHook.isEnabled was), and PswdCommand's
-# usage line names the confirm.
+# usage line names the confirm and says a password can't have spaces.
 svg_pswd_patches="$(docker run --rm --entrypoint sh "$image" -c \
   'unzip -p /plugins/SimpleVoice-Geyser.jar io/github/theodoremeyer/simplevoicegeyser/spigotmc/impl/SvgCommand.class \
     | od -An -v -tx1 | tr -d " \n" | grep -o 2b1258b60086c6fff803000099001a | wc -l
   unzip -p /plugins/SimpleVoice-Geyser.jar io/github/theodoremeyer/simplevoicegeyser/core/commands/svg/PswdCommand.class \
-    | grep -c -a "Usage: /svg pswd <password> confirm"')"
+    | grep -c -a "Usage: /svg pswd <password> confirm. Your password can.t have spaces."')"
 if [[ "$(tr -d ' ' <<<"$svg_pswd_patches")" != $'1\n1' ]]; then
   echo "error: the image's SimpleVoice-Geyser.jar isn't patched to check /svg pswd only for a typed password" >&2
   exit 1

@@ -117,8 +117,8 @@ RUN javac --release 25 -Xlint:all -Werror -d /classes $(find /patch/src -name '*
 
 # SimpleVoice-Geyser with /svg pswd's warning and confirm check only for a
 # typed password, rather than also after the Bedrock password form, and its
-# usage line naming the confirm: scripts/patch-simplevoice-geyser.py rewrites
-# both, which no setting changes.
+# usage line naming the confirm and that a password can't have spaces:
+# scripts/patch-simplevoice-geyser.py rewrites both, which no setting changes.
 FROM python:3.14-alpine@sha256:a18b20ad69e74df6cf6d2e1b1a260d7a1ecf5380fd83b310f83ba88c461cf894 AS simplevoice-geyser
 COPY build/artifacts/plugins/SimpleVoice-Geyser.jar /SimpleVoice-Geyser.jar
 COPY scripts/patch-simplevoice-geyser.py /patch-simplevoice-geyser.py
