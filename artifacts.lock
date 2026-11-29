@@ -7,6 +7,7 @@
 #   <kind> <name> <version> <sha256> <url>
 #
 # kind      server (the one Paper jar) | plugin | extension | datapack | library
+#           | voice-page
 # name      for a plugin, the name it declares and the server reports. The
 #           smoke test requires a plugin by this name to enable, and its config
 #           folder under plugins/ is this name too.
@@ -22,6 +23,8 @@
 #           above all the rest, whatever its prefix.
 #           For a library, any name: libraries are what the repo's own plugins
 #           in plugin-src/ compile against, and none of them goes in the image.
+#           For a voice-page file, its file name: the voice page serves it
+#           from vendor/.
 #
 # Removing a worldgen datapack (Tectonic, Dungeons and Taverns and its
 # overhauls, Tidal Towns) from an existing world breaks the terrain and
@@ -89,3 +92,9 @@ library  omnibus                          1.1.0-RC2              9cf3905dd5ff846
 library  worldguard-core                  7.0.21                 87db4b92104589e05adcdf070a84c3bc351e93f759f71f182d15acddddf96788  https://maven.enginehub.org/repo/com/sk89q/worldguard/worldguard-core/7.0.21/worldguard-core-7.0.21.jar
 library  worldedit-core                   7.4.6                  fa796d6b903f79aaa4348d510729e0526182e7c9df752865da1b690710c8d1fb  https://maven.enginehub.org/repo/com/sk89q/worldedit/worldedit-core/7.4.6/worldedit-core-7.4.6.jar
 library  worldedit-bukkit                 7.4.6                  d1731b62471819df95a7305b54b4435bf5dae978d073362ff737cb64c7988f89  https://maven.enginehub.org/repo/com/sk89q/worldedit/worldedit-bukkit/7.4.6/worldedit-bukkit-7.4.6.jar
+
+# RNNoise, built with and without SIMD: the voice page's speech gate
+# (plugins/SimpleVoice-Geyser/web/js/speech-gate.js) uses it to tell speech
+# from everything else the microphone hears.
+voice-page  rnnoise.wasm       2022.2.0  8b60a2ab88fdae2d1a9f940249d0eb072f28ba8e796f7304347b4e07839c8853  https://cdn.jsdelivr.net/npm/@shiguredo/rnnoise-wasm@2022.2.0/dist/rnnoise.wasm
+voice-page  rnnoise_simd.wasm  2022.2.0  378fd17c294db15ee4e818ba5ef072242a21c8ad7445b483f7f46d7dc4f2c253  https://cdn.jsdelivr.net/npm/@shiguredo/rnnoise-wasm@2022.2.0/dist/rnnoise_simd.wasm

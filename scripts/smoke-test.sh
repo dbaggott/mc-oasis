@@ -405,13 +405,15 @@ check_settings "$name" value "$(printf '%s\t%s\t%s\n' \
 echo "SimpleVoice-Geyser has web chat, its default group and its update check off"
 # The page is the repo's, not the jar's, and the website's stylesheet and the
 # script that picks its sky are served beside it, with the plugin build its
-# client reports.
+# client reports and the speech gate with RNNoise and its license.
 voice_page="$(docker exec "$name" curl --silent --fail http://localhost:8080/)" || voice_page=""
 if ! grep -q '<title>OASIS SMP Voice Chat</title>' <<<"$voice_page"; then
   echo "error: port 8080 doesn't serve the repo's voice page" >&2
   exit 1
 fi
-for asset in site/styles.css site/sky.js js/oasis.js js/svg-client-version.js; do
+for asset in site/styles.css site/sky.js js/oasis.js js/svg-client-version.js \
+    js/speech-gate.js js/speech-gate-worklet.js vendor/rnnoise.wasm vendor/rnnoise_simd.wasm \
+    licenses/RNNoise-COPYING.txt; do
   if ! docker exec "$name" curl --silent --fail --output /dev/null "http://localhost:8080/$asset"; then
     echo "error: the voice page's $asset isn't served on port 8080" >&2
     exit 1

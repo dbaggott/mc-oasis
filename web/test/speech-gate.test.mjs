@@ -1,0 +1,107 @@
+// The voice page's speech gate (plugins/SimpleVoice-Geyser/web/js/), with a
+// scripted speech score in place of RNNoise.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+// The worklet module registers its processor with the audio thread's globals.
+globalThis.AudioWorkletProcessor = class {};
+globalThis.registerProcessor = () => {};
+const { SpeechGate, DELAY_SAMPLES } = await import("../../plugins/SimpleVoice-Geyser/web/js/speech-gate-worklet.js");
+const { DEFAULT_SETTINGS, settingsConsole } = await import("../../plugins/SimpleVoice-Geyser/web/js/speech-gate.js");
+
+const FRAME = 480;
+const BLOCK = 128;
+
+// A gate scored by `probabilityAt(frameIndex)`; null leaves it unscored.
+function gateWith(probabilityAt, settings = {}) {
+  const gate = new SpeechGate({ ...DEFAULT_SETTINGS, denoise: false, ...settings });
+  let frame = 0;
+  if (probabilityAt) {
+    gate.score = (samples, denoised) => {
+      denoised.fill(0.5);
+      return probabilityAt(frame++);
+    };
+  }
+  return gate;
+}
+
+function run(gate, input) {
+  const output = new Float32Array(input.length);
+  for (let at = 0; at < input.length; at += BLOCK) {
+    gate.process(input.subarray(at, at + BLOCK), output.subarray(at, at + BLOCK));
+  }
+  return output;
+}
+
+// Distinct non-zero samples, so a delayed copy can be told from a shifted one.
+const tone = (frames) => Float32Array.from({ length: frames * FRAME }, (_, i) => 0.1 + 0.8 * ((i * 7919) % 1000) / 1000);
+
+test("with nobody talking, the plugin is handed exact silence", () => {
+  const output = run(gateWith(() => 0), tone(100));
+  assert.ok(output.every((sample) => sample === 0));
+});
+
+test("while someone talks, the microphone passes unchanged, DELAY_SAMPLES late", () => {
+  const input = tone(100);
+  const output = run(gateWith(() => 1), input);
+  // The first frames after the start fade in.
+  for (let i = DELAY_SAMPLES + 10 * FRAME; i < input.length; i++) {
+    assert.equal(output[i], input[i - DELAY_SAMPLES], `sample ${i}`);
+  }
+});
+
+test("the gate opens in time for the start of a phrase", () => {
+  const speechFrom = 50;
+  const input = tone(100);
+  const output = run(gateWith((frame) => (frame >= speechFrom ? 1 : 0)), input);
+  const start = speechFrom * FRAME;
+  for (let i = start; i < start + 4 * FRAME; i++) {
+    assert.equal(output[i + DELAY_SAMPLES], input[i], `the phrase's sample ${i - start} was cut`);
+  }
+});
+
+test("the gate holds open through a pause shorter than holdMs, and closes after a longer one", () => {
+  const holdMs = 300;
+  const pauseFrames = (ms) => ms / 10;
+  const speaking = (frame) => frame < 30 || (frame >= 30 + pauseFrames(200) && frame < 80);
+  const input = tone(200);
+  const output = run(gateWith((frame) => (speaking(frame) ? 1 : 0), { holdMs }), input);
+  const at = (frame) => output[frame * FRAME + DELAY_SAMPLES + FRAME / 2];
+  assert.notEqual(at(40), 0, "closed in a 200 ms pause");
+  assert.equal(at(80 + pauseFrames(holdMs) + 10), 0, "still open long after holdMs");
+});
+
+test("until RNNoise has loaded, everything passes", () => {
+  const input = tone(20);
+  const output = run(gateWith(null), input);
+  assert.equal(output[DELAY_SAMPLES + 5 * FRAME], input[5 * FRAME]);
+});
+
+test("bypass passes what the gate would silence", () => {
+  const input = tone(40);
+  const output = run(gateWith(() => 0, { bypass: true }), input);
+  assert.equal(output[DELAY_SAMPLES + 20 * FRAME], input[20 * FRAME]);
+});
+
+test("with denoise on, an open gate passes RNNoise's denoised audio", () => {
+  const output = run(gateWith(() => 1, { denoise: true }), tone(40));
+  assert.equal(output[DELAY_SAMPLES + 20 * FRAME], 0.5);
+});
+
+test("a setting changed from the console applies at once, and a wrongly typed one is refused", () => {
+  const settings = { ...DEFAULT_SETTINGS };
+  let applied = 0;
+  const api = settingsConsole(settings, () => applied++);
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    api.open = 0.6;
+    api.open = "high";
+    api.holdMs = Number.NaN;
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(settings.open, 0.6);
+  assert.equal(settings.holdMs, DEFAULT_SETTINGS.holdMs);
+  assert.equal(applied, 1);
+});

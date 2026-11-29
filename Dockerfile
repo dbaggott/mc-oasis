@@ -129,8 +129,9 @@ RUN mkdir /out && python /patch-simplevoice-geyser.py /SimpleVoice-Geyser.jar /o
 # sky and headings' font, and the server icon as its favicon. The plugin serves
 # a file from its web/ folder ahead of the jar's copy, and the jar's for the
 # rest. js/svg-client-version.js carries the plugin build the jar's own page
-# names, which its client must report to be let in. The page is the scratch
-# stage alone, so building that one target to a folder gives just the page.
+# names, which its client must report to be let in. vendor/ holds RNNoise for
+# the page's speech gate. The page is the scratch stage alone, so building
+# that one target to a folder gives just the page.
 FROM python:3.14-alpine@sha256:a18b20ad69e74df6cf6d2e1b1a260d7a1ecf5380fd83b310f83ba88c461cf894 AS svg-client-version
 COPY build/artifacts/plugins/SimpleVoice-Geyser.jar scripts/svg-client-version.py /build/
 RUN python /build/svg-client-version.py /build/SimpleVoice-Geyser.jar /build/svg-client-version.js
@@ -138,6 +139,7 @@ RUN python /build/svg-client-version.py /build/SimpleVoice-Geyser.jar /build/svg
 FROM scratch AS voice-page
 COPY plugins/SimpleVoice-Geyser/web/ /out/
 COPY --from=svg-client-version /build/svg-client-version.js /out/js/
+COPY build/artifacts/voice-page/ /out/vendor/
 COPY web/src/styles.css web/src/sky.js web/src/gazebo-*.avif web/src/gazebo-*.webp server-icon.png /out/site/
 COPY web/src/fonts/monocraft.woff2 /out/site/fonts/
 COPY web/public/licenses/Monocraft-OFL.txt /out/site/licenses/
