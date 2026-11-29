@@ -9,8 +9,14 @@
 
 body.connected .hiddenWhenConnected,
 body:not(.connected) .connectedSec,
-body:not(.connected) .statusLabel {
+body:not(.connected) .statusLabel:not(.disconnected) {
   display: none;
+}
+
+/* No sky until oasis.js has chosen the hour's, so the stylesheet's default
+   isn't fetched and shown first. */
+html:not([data-sky]) body::before {
+  background-image: none;
 }
 
 /* Nothing past the edition question until it's answered, then that edition's

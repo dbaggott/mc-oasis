@@ -41,6 +41,5 @@ for (const button of document.querySelectorAll("button.reveal")) {
     const shown = input.type === "password";
     input.type = shown ? "text" : "password";
     button.setAttribute("aria-pressed", String(shown));
-    button.setAttribute("aria-label", shown ? "Hide password" : "Show password");
   });
 }
