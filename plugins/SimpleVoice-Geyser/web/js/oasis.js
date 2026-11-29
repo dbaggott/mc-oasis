@@ -1,6 +1,10 @@
 // The voice page's own behaviour, beside the plugin's scripts: the website's
 // sky for the visitor's hour, the edition question remembered for their next
-// visit, and the password's show/hide button.
+// visit, the password's show/hide button, and the join button's Start/Stop
+// label.
+//
+// It leaves the plugin's microphone constraints alone: forcing
+// echoCancellation on them stopped the page detecting speech in Zen on macOS.
 import { skyFor } from "../site/sky.js";
 
 document.documentElement.dataset.sky = skyFor(
