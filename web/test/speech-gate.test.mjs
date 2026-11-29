@@ -83,6 +83,37 @@ test("bypass passes what the gate would silence", () => {
   assert.equal(output[DELAY_SAMPLES + 20 * FRAME], input[20 * FRAME]);
 });
 
+test("bypass passes the microphone itself, not RNNoise's denoised audio", () => {
+  const input = tone(40);
+  const output = run(gateWith(() => 0, { bypass: true, denoise: true }), input);
+  assert.equal(output[DELAY_SAMPLES + 20 * FRAME], input[20 * FRAME]);
+});
+
+test("in push to talk the microphone passes untouched and undelayed", () => {
+  const input = tone(20);
+  const output = run(gateWith(() => 0, { pushToTalk: true, denoise: true }), input);
+  assert.deepEqual(output, input);
+});
+
+test("back from push to talk, the gate starts afresh rather than playing what it held", () => {
+  const settings = { ...DEFAULT_SETTINGS, denoise: false, pushToTalk: false };
+  const gate = new SpeechGate(settings);
+  gate.score = () => 1;
+  run(gate, tone(20));
+  gate.settings = { ...settings, pushToTalk: true };
+  run(gate, tone(5));
+  gate.settings = settings;
+  const output = run(gate, tone(1));
+  assert.ok(output.every((sample) => sample === 0));
+});
+
+test("a gate opened with close set above open stays open for holdMs", () => {
+  const output = run(gateWith(() => 0.75, { smoothingMs: 0.001, open: 0.7, close: 0.8 }), tone(60));
+  const at = (frame) => output[frame * FRAME + DELAY_SAMPLES + FRAME / 2];
+  assert.notEqual(at(10), 0);
+  assert.notEqual(at(20), 0);
+});
+
 test("with denoise on, an open gate passes RNNoise's denoised audio", () => {
   const output = run(gateWith(() => 1, { denoise: true }), tone(40));
   assert.equal(output[DELAY_SAMPLES + 20 * FRAME], 0.5);

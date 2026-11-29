@@ -50,50 +50,72 @@ export async function instantiateRnnoise(bytes) {
   const state = wasm.rnnoise_create(0);
   const inPtr = wasm.malloc(FRAME * 4);
   const outPtr = wasm.malloc(FRAME * 4);
+  // Views on the wasm memory, made again only when the memory grows, which
+  // replaces its buffer.
+  let input;
+  let output;
   // Returns RNNoise's speech probability for the frame and writes the frame
   // with what isn't speech suppressed into `denoised`. RNNoise works on
   // 16-bit-range floats; the Web Audio API's are -1..1.
   return (frame, denoised) => {
-    const input = new Float32Array(memory.buffer, inPtr, FRAME);
+    if (input?.buffer !== memory.buffer) {
+      input = new Float32Array(memory.buffer, inPtr, FRAME);
+      output = new Float32Array(memory.buffer, outPtr, FRAME);
+    }
     for (let i = 0; i < FRAME; i++) input[i] = frame[i] * 32767;
     const probability = wasm.rnnoise_process_frame(state, outPtr, inPtr);
-    const output = new Float32Array(memory.buffer, outPtr, FRAME);
     for (let i = 0; i < FRAME; i++) denoised[i] = output[i] / 32767;
     return probability;
   };
 }
 
 // Takes the microphone in 128-sample blocks and gives back the same audio,
-// LOOKAHEAD_FRAMES + 1 frames later, silenced wherever the smoothed speech
-// probability says nobody is talking. Until it has a scorer, and while
-// bypassed, it passes everything.
+// DELAY_SAMPLES later, silenced wherever the smoothed speech probability says
+// nobody is talking. Until it has a scorer, and while bypassed, it passes
+// everything; in push to talk, where the player decides when to talk, it
+// passes the microphone untouched and undelayed.
 export class SpeechGate {
   constructor(settings) {
     this.settings = settings;
     this.score = null;
+    this.failed = false;
     this.onReport = () => {};
-
     this.frame = new Float32Array(FRAME);
-    this.frameFill = 0;
     this.denoised = new Float32Array(FRAME);
+    // Frames waiting out the lookahead, and the spare buffers they're copied
+    // into, so the audio thread allocates nothing as it runs.
     this.pending = [];
-    // Starts DELAY_SAMPLES full, of silence.
+    this.spare = Array.from({ length: LOOKAHEAD_FRAMES + 1 }, () => new Float32Array(FRAME));
     this.ring = new Float32Array(8192);
-    this.ringRead = 0;
-    this.ringCount = DELAY_SAMPLES;
-    this.gain = 0;
-
-    this.smoothed = 0;
-    this.isOpen = false;
-    this.holdLeftMs = 0;
+    this.reset();
     this.resetStats();
   }
 
+  // Back to the start: DELAY_SAMPLES of silence queued, and the gate closed.
+  reset() {
+    this.frameFill = 0;
+    this.spare.push(...this.pending);
+    this.pending = [];
+    this.ringRead = 0;
+    this.ringCount = DELAY_SAMPLES;
+    this.ring.fill(0, 0, DELAY_SAMPLES);
+    this.gain = 0;
+    this.smoothed = 0;
+    this.isOpen = false;
+    this.holdLeftMs = 0;
+    this.passedThrough = false;
+  }
+
   process(input, output) {
-    let sum = 0;
-    for (let i = 0; i < input.length; i++) sum += input[i] * input[i];
-    const energy = sum / input.length;
+    if (this.settings.pushToTalk) {
+      output.set(input);
+      this.passedThrough = true;
+      return;
+    }
+    if (this.passedThrough) this.reset();
+
     this.stats.blocks++;
+    const energy = meanSquare(input);
     if (energy > PLUGIN_SPEECH_ENERGY) this.stats.loudBlocks++;
     this.stats.peakEnergy = Math.max(this.stats.peakEnergy, energy);
 
@@ -105,6 +127,7 @@ export class SpeechGate {
       }
     }
     this.readRing(output);
+    if (meanSquare(output) > PLUGIN_SPEECH_ENERGY) this.stats.loudSentBlocks++;
   }
 
   processFrame() {
@@ -112,9 +135,15 @@ export class SpeechGate {
     if (probability !== null) this.updateGate(probability);
 
     const passing = this.isOpen || this.settings.bypass || probability === null;
-    const useDenoised = this.settings.denoise && probability !== null;
-    this.pending.push(Float32Array.from(useDenoised ? this.denoised : this.frame));
-    if (this.pending.length > LOOKAHEAD_FRAMES) this.writeRing(this.pending.shift(), passing ? 1 : 0);
+    const useDenoised = this.settings.denoise && !this.settings.bypass && probability !== null;
+    const queued = this.spare.pop();
+    queued.set(useDenoised ? this.denoised : this.frame);
+    this.pending.push(queued);
+    if (this.pending.length > LOOKAHEAD_FRAMES) {
+      const due = this.pending.shift();
+      this.writeRing(due, passing ? 1 : 0);
+      this.spare.push(due);
+    }
 
     const stats = this.stats;
     stats.frames++;
@@ -125,7 +154,7 @@ export class SpeechGate {
     }
     if (passing) stats.passingFrames++;
     if (stats.frames === REPORT_FRAMES) {
-      this.onReport(stats);
+      this.onReport({ ...stats, failed: this.failed });
       this.resetStats();
     }
   }
@@ -134,7 +163,10 @@ export class SpeechGate {
     const s = this.settings;
     const keep = Math.exp(-FRAME_MS / s.smoothingMs);
     this.smoothed = keep * this.smoothed + (1 - keep) * probability;
-    if (!this.isOpen && this.smoothed >= s.open) this.isOpen = true;
+    if (!this.isOpen && this.smoothed >= s.open) {
+      this.isOpen = true;
+      this.holdLeftMs = s.holdMs;
+    }
     if (!this.isOpen) return;
     if (this.smoothed >= s.close) this.holdLeftMs = s.holdMs;
     else if ((this.holdLeftMs -= FRAME_MS) <= 0) this.isOpen = false;
@@ -162,8 +194,24 @@ export class SpeechGate {
   }
 
   resetStats() {
-    this.stats = { frames: 0, scored: 0, maxP: 0, sumP: 0, passingFrames: 0, blocks: 0, loudBlocks: 0, peakEnergy: 0 };
+    this.stats = {
+      frames: 0,
+      scored: 0,
+      maxP: 0,
+      sumP: 0,
+      passingFrames: 0,
+      blocks: 0,
+      loudBlocks: 0,
+      loudSentBlocks: 0,
+      peakEnergy: 0,
+    };
   }
+}
+
+function meanSquare(samples) {
+  let sum = 0;
+  for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
+  return sum / samples.length;
 }
 
 class SpeechGateProcessor extends AudioWorkletProcessor {
@@ -180,7 +228,10 @@ class SpeechGateProcessor extends AudioWorkletProcessor {
       (score) => {
         this.gate.score = score;
       },
-      (error) => this.port.postMessage({ error: String(error) }),
+      (error) => {
+        this.gate.failed = true;
+        this.port.postMessage({ error: String(error) });
+      },
     );
   }
 

@@ -24,7 +24,9 @@ if (getUserMedia) {
     );
 }
 
-installSpeechGate();
+const transmitMode = document.getElementById("transmit-mode");
+const speechGate = installSpeechGate({ isPushToTalk: () => transmitMode.value === "ptt" });
+transmitMode.addEventListener("change", speechGate.refresh);
 
 document.documentElement.dataset.sky = skyFor(
   new URLSearchParams(location.search).get("sky"),

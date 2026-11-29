@@ -9,14 +9,16 @@
 // then at every Start awaits the context's resume() before opening the
 // microphone and connecting it, through createMediaStreamSource(), to its
 // mic-capture worklet. The gate loads in that resume() and stands in for the
-// source node. Wherever it can't load, the microphone is left as the plugin
-// has it.
+// source node. Wherever it can't load within LOAD_TIMEOUT_MS, the microphone
+// is left as the plugin has it. In push to talk it passes the microphone
+// untouched.
 //
 // oasisGate in the console shows and changes its settings live, as in
 // `oasisGate.open = 0.6` or `oasisGate.bypass = true`; `oasisGate.log = true`
 // logs what it sees four times a second.
 
 const SAMPLE_RATE = 48000;
+const LOAD_TIMEOUT_MS = 5000;
 const WORKLET_URL = new URL("speech-gate-worklet.js", import.meta.url).href;
 // The same RNNoise built with and without SIMD; the SIMD build took about two
 // thirds of the time per frame (measured in Node on a MacBook Air).
@@ -42,8 +44,11 @@ export const DEFAULT_SETTINGS = Object.freeze({
   log: false,
 });
 
-export function installSpeechGate() {
+// isPushToTalk says whether the player talks by holding a key rather than by
+// voice activation; the returned refresh() applies a change to it.
+export function installSpeechGate({ isPushToTalk }) {
   const settings = { ...DEFAULT_SETTINGS };
+  const gateSettings = () => ({ ...settings, pushToTalk: isPushToTalk() });
   const gates = new Set();
   const readyContexts = new WeakSet();
   // A context can register the gate's processor only once, so its module is
@@ -66,7 +71,7 @@ export function installSpeechGate() {
     if (this.sampleRate !== SAMPLE_RATE || readyContexts.has(this)) return;
     // A failed load is tried again at the next Start.
     try {
-      const [bytes] = await Promise.all([wasmBytes ?? fetchWasm(), loadModule(this)]);
+      const [bytes] = await withTimeout(Promise.all([wasmBytes ?? fetchWasm(), loadModule(this)]), LOAD_TIMEOUT_MS);
       wasmBytes = bytes;
       readyContexts.add(this);
     } catch (error) {
@@ -85,7 +90,7 @@ export function installSpeechGate() {
       outputChannelCount: [1],
       channelCount: 1,
       channelCountMode: "explicit",
-      processorOptions: { wasmBytes, settings: { ...settings } },
+      processorOptions: { wasmBytes, settings: gateSettings() },
     });
     source.connect(gate);
     gates.add(gate);
@@ -107,9 +112,19 @@ export function installSpeechGate() {
     return gate;
   };
 
-  window.oasisGate = settingsConsole(settings, () => {
-    for (const gate of gates) gate.port.postMessage({ settings: { ...settings } });
+  const refresh = () => {
+    for (const gate of gates) gate.port.postMessage({ settings: gateSettings() });
+  };
+  window.oasisGate = settingsConsole(settings, refresh);
+  return { refresh };
+}
+
+function withTimeout(promise, ms) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`took over ${ms} ms`)), ms);
   });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
 async function fetchWasm() {
@@ -121,10 +136,13 @@ async function fetchWasm() {
 function describe(stats) {
   const percent = (n, of) => `${Math.round((100 * n) / Math.max(of, 1))}%`;
   const meanP = stats.sumP / Math.max(stats.scored, 1);
+  const state = stats.failed ? " (RNNoise failed: ungated)" : stats.scored ? "" : " (RNNoise loading)";
   return (
     `[gate] speech p max ${stats.maxP.toFixed(2)} mean ${meanP.toFixed(2)}` +
-    ` | mic energy peak ${stats.peakEnergy.toExponential(1)}, over plugin threshold ${percent(stats.loudBlocks, stats.blocks)}` +
-    ` | gate open ${percent(stats.passingFrames, stats.frames)}${stats.scored ? "" : " (RNNoise loading)"}`
+    ` | mic energy peak ${stats.peakEnergy.toExponential(1)}` +
+    ` | over the plugin's threshold: mic ${percent(stats.loudBlocks, stats.blocks)},` +
+    ` sent ${percent(stats.loudSentBlocks, stats.blocks)}` +
+    ` | gate open ${percent(stats.passingFrames, stats.frames)}${state}`
   );
 }
 
