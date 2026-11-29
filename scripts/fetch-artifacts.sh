@@ -10,6 +10,7 @@ set -euo pipefail
 #   build/artifacts/plugins/Geyser-Spigot/extensions/<name>.jar
 #   build/artifacts/datapacks/<name>.zip
 #   build/artifacts/libraries/<name>.jar
+#   build/artifacts/voice-page/<name>
 #
 # Runs anywhere bash, curl and sha256sum (or macOS shasum) exist, so a build
 # can be reproduced locally exactly as CI does it.
@@ -35,6 +36,7 @@ destination() {
     extension) echo "plugins/Geyser-Spigot/extensions/${name}.jar" ;;
     datapack) echo "datapacks/${name}.zip" ;;
     library) echo "libraries/${name}.jar" ;;
+    voice-page) echo "voice-page/${name}" ;;
     *) return 1 ;;
   esac
 }
@@ -47,7 +49,7 @@ rm -rf "$out"
 mkdir -p "${repo_root}/build"
 staging="$(mktemp -d "${repo_root}/build/.artifacts.XXXXXX")"
 trap 'rm -rf "$staging"' EXIT
-mkdir -p "${staging}/plugins/Geyser-Spigot/extensions" "${staging}/datapacks" "${staging}/libraries"
+mkdir -p "${staging}/plugins/Geyser-Spigot/extensions" "${staging}/datapacks" "${staging}/libraries" "${staging}/voice-page"
 
 servers=0
 line_no=0

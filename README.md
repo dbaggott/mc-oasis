@@ -19,7 +19,7 @@ the container when it starts.
 ```
 Dockerfile               the image: base image, server settings, baked jars
 server-icon.png          the 64x64 server-list icon
-artifacts.lock           every third-party jar and datapack baked in, and the libraries the repo's own plugins compile against, with each one's version, URL and sha256
+artifacts.lock           every third-party jar and datapack baked in, the voice page's RNNoise, and the libraries the repo's own plugins compile against, with each one's version, URL and sha256
 plugins/<Name>/          config files the repo owns for a plugin, copied over the plugin's own at every start
 plugins/LuckPerms/yaml-storage/  the permission groups and tracks; which group each player is in is set in game
 plugins/OasisSpawn/      spawn as built on the live server, spawn.schem, and the SHA-256 of the seed it was built in; OasisSpawn pastes it into a newly generated world on that seed, so spawn comes back on its own
