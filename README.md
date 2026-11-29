@@ -33,6 +33,7 @@ resourcepack-bedrock/    the Bedrock pack Geyser sends every Bedrock player: Tec
 scripts/
   fetch-artifacts.sh     downloads everything in artifacts.lock and verifies each sha256
   patch-worldguard.py    run by the Docker build: sets the repeat delay on WorldGuard's region messages to 1.5 s
+  patch-simplevoice-geyser.py  run by the Docker build: has SimpleVoice-Geyser's /svg pswd warn and ask to confirm only for a typed password
   smoke-test.sh          starts a built image on a throwaway world; checks every plugin and datapack loads and every config setting applies
   bump-bedrock.sh        moves the Geyser, Floodgate and MCXboxBroadcast lines in artifacts.lock to their newest builds at least 48 hours old
   build-pack.sh          zips a resource pack so the same files always give the same bytes
@@ -106,6 +107,11 @@ client update has locked players out before a build is 48 hours old, run it from
 
 A WorldGuard build fails the Docker build at `scripts/patch-worldguard.py`, which is pinned to the one class it
 rewrites. Check the new class still compiles the delay as the one long 500, then pin the class's new sha256 there.
+
+A SimpleVoice-Geyser build fails the Docker build at `scripts/patch-simplevoice-geyser.py` when it changes a class
+it rewrites. Check `SvgCommand.sendPasswordSecurityWarning` still opens the form, warns and asks to confirm with the
+same instructions and constant pool indexes, and `PswdCommand`'s usage line is unchanged, then pin the classes' new
+sha256s there. If the new build warns and asks to confirm only for a typed password, drop the patch.
 
 A GrimAC build fails the Docker build at `grim-fluid-patch/`, which is pinned to the one packetevents class it
 rewrites. To see whether the new build bundles packetevents with

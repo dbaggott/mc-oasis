@@ -115,6 +115,15 @@ RUN javac --release 25 -Xlint:all -Werror -d /classes $(find /patch/src -name '*
       test="${test#./}" && java -cp /test-classes:/out/GrimAC.jar "$(echo "${test%.java}" | tr / .)" || exit 1; \
     done
 
+# SimpleVoice-Geyser with /svg pswd's warning and confirm check only for a
+# typed password, rather than also after the Bedrock password form, and its
+# usage line naming the confirm and that a password can't have spaces:
+# scripts/patch-simplevoice-geyser.py rewrites both, which no setting changes.
+FROM python:3.14-alpine@sha256:a18b20ad69e74df6cf6d2e1b1a260d7a1ecf5380fd83b310f83ba88c461cf894 AS simplevoice-geyser
+COPY build/artifacts/plugins/SimpleVoice-Geyser.jar /SimpleVoice-Geyser.jar
+COPY scripts/patch-simplevoice-geyser.py /patch-simplevoice-geyser.py
+RUN mkdir /out && python /patch-simplevoice-geyser.py /SimpleVoice-Geyser.jar /out/SimpleVoice-Geyser.jar
+
 # SimpleVoice-Geyser's voice page: the repo's files in place of the jar's,
 # styled with the website's own stylesheet, so it carries the website's look,
 # sky and headings' font, and the server icon as its favicon. The plugin serves
@@ -268,6 +277,7 @@ COPY --from=repo-plugins /out/ /plugins/
 COPY --from=libertybans-addons /out/ /plugins/
 COPY --from=bedrock-pack /out/ /plugins/Geyser-Spigot/packs/
 COPY --from=worldguard /out/ /plugins/
+COPY --from=simplevoice-geyser /out/ /plugins/
 COPY --from=grim /out/ /plugins/
 # Plugin configs the repo owns, one folder per plugin by its declared name.
 # LuckPerms' groups and tracks are files here; which group each player is in
