@@ -1,7 +1,7 @@
 // The voice page's own behaviour, beside the plugin's scripts: the website's
 // sky for the visitor's hour, the edition question remembered for their next
 // visit, the password's show/hide button, the join button's Start/Stop label,
-// and echo cancellation on the microphone.
+// and echo cancellation and automatic gain control on the microphone.
 import { skyFor } from "../site/sky.js";
 
 // The plugin captures the microphone with echo cancellation off, so everyone
