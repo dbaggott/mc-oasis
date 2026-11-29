@@ -279,7 +279,8 @@ COPY --from=grim /out/ /plugins/
 # Simple Voice Chat mod, Bedrock players among them, talk from a browser,
 # turns off the page's text chat, so chat stays in game where mutes and
 # OasisFilter see it; its default group, which OasisVoice would refuse; and
-# its update check.
+# its update check. Its join message, which a player gets at every join until
+# they set a voice password, points at the page.
 # TradeCycle's keeps only its swap-hands-key trigger: its sneak-click one is
 # ClickVillagers' pickup.
 # TAB's turns on its spectator fix, so a player in spectator doesn't show as
