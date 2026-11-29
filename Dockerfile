@@ -115,9 +115,8 @@ RUN javac --release 25 -Xlint:all -Werror -d /classes $(find /patch/src -name '*
       test="${test#./}" && java -cp /test-classes:/out/GrimAC.jar "$(echo "${test%.java}" | tr / .)" || exit 1; \
     done
 
-# SimpleVoice-Geyser without the warning it gives every /svg pswd, and with
-# echo cancellation on the voice page's microphone, neither of which a setting
-# changes: scripts/patch-simplevoice-geyser.py rewrites both.
+# SimpleVoice-Geyser without the warning it gives every /svg pswd, which no
+# setting turns off: scripts/patch-simplevoice-geyser.py removes it.
 FROM python:3.14-alpine@sha256:a18b20ad69e74df6cf6d2e1b1a260d7a1ecf5380fd83b310f83ba88c461cf894 AS simplevoice-geyser
 COPY build/artifacts/plugins/SimpleVoice-Geyser.jar /SimpleVoice-Geyser.jar
 COPY scripts/patch-simplevoice-geyser.py /patch-simplevoice-geyser.py

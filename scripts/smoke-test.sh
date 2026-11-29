@@ -411,21 +411,13 @@ if ! grep -q '<title>OASIS SMP Voice Chat</title>' <<<"$voice_page"; then
   echo "error: port 8080 doesn't serve the repo's voice page" >&2
   exit 1
 fi
-for asset in site/styles.css site/sky.js js/svg-client-version.js; do
+for asset in site/styles.css site/sky.js js/oasis.js js/svg-client-version.js; do
   if ! docker exec "$name" curl --silent --fail --output /dev/null "http://localhost:8080/$asset"; then
     echo "error: the voice page's $asset isn't served on port 8080" >&2
     exit 1
   fi
 done
 echo "SimpleVoice-Geyser serves the repo's voice page on port 8080"
-# The page's microphone is captured with echo cancellation on, from the
-# audio.js scripts/patch-simplevoice-geyser.py wrote.
-voice_audio="$(docker exec "$name" curl --silent --fail http://localhost:8080/js/audio/audio.js)" || voice_audio=""
-if ! grep -q 'echoCancellation: true,' <<<"$voice_audio"; then
-  echo "error: the voice page's microphone isn't echo-cancelled" >&2
-  exit 1
-fi
-echo "SimpleVoice-Geyser's voice page cancels echo"
 
 # The Bedrock side of Technoblade's crown: Geyser's packs/ holds the repo's
 # Bedrock pack, Geyser took it without complaint, and OasisTechnoblade defined
