@@ -418,6 +418,14 @@ for asset in site/styles.css site/sky.js js/svg-client-version.js; do
   fi
 done
 echo "SimpleVoice-Geyser serves the repo's voice page on port 8080"
+# The page's microphone is captured with echo cancellation on, from the
+# audio.js scripts/patch-simplevoice-geyser.py wrote.
+voice_audio="$(docker exec "$name" curl --silent --fail http://localhost:8080/js/audio/audio.js)" || voice_audio=""
+if ! grep -q 'echoCancellation: true,' <<<"$voice_audio"; then
+  echo "error: the voice page's microphone isn't echo-cancelled" >&2
+  exit 1
+fi
+echo "SimpleVoice-Geyser's voice page cancels echo"
 
 # The Bedrock side of Technoblade's crown: Geyser's packs/ holds the repo's
 # Bedrock pack, Geyser took it without complaint, and OasisTechnoblade defined
@@ -1082,6 +1090,18 @@ if [[ "$worldguard_delays" != 1 ]]; then
   exit 1
 fi
 echo "WorldGuard's region message delay is 1500 ms"
+
+# The image's SimpleVoice-Geyser is the one scripts/patch-simplevoice-geyser.py
+# wrote: in the class it patches, the call that sends the /svg pswd warning is
+# 12 nops between the astore_3 before it and the confirm check's aload_1, ldc after.
+svg_warning_blanked="$(docker run --rm --entrypoint sh "$image" -c \
+  'unzip -p /plugins/SimpleVoice-Geyser.jar io/github/theodoremeyer/simplevoicegeyser/spigotmc/impl/SvgCommand.class \
+    | od -An -v -tx1 | tr -d " \n" | grep -o 4e0000000000000000000000002b125e | wc -l')"
+if [[ "$svg_warning_blanked" != 1 ]]; then
+  echo "error: the image's SimpleVoice-Geyser.jar still sends the /svg pswd warning" >&2
+  exit 1
+fi
+echo "SimpleVoice-Geyser sends no /svg pswd warning"
 
 # The image's GrimAC is the one grim-fluid-patch/ wrote: only the patched class
 # refers to BUBBLE_COLUMN.
