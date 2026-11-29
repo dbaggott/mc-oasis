@@ -59,7 +59,8 @@ there. To play on a local server with the pack, serve the pack yourself and poin
 
 ```bash
 python3 -m http.server --directory build/resourcepack 8000 &
-docker run --rm -it -p 25565:25565 -p 19132:19132/udp -p 19132:19132/tcp -v mc-oasis-local:/data \
+docker run --rm -it -p 25565:25565 -p 19132:19132/udp -p 19132:19132/tcp -p 24454:24454/udp -p 8080:8080 \
+  -v mc-oasis-local:/data \
   -e WHITELIST=<you> -e OPS=<you> \
   -e RESOURCE_PACK="http://localhost:8000/oasis-pack-$(scripts/java-pack.sh build/resourcepack).zip" mc-oasis:local
 ```

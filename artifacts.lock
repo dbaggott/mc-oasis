@@ -48,6 +48,7 @@ plugin  LuckPerms      v5.5.71-bukkit   49cecb66fa1fd22a133039a490e9c1e5095a238e
 plugin  ClickVillagers  paper-1.6.4      48590fb83d601ebe3abcd1cd6d5c24189e0a418b507b4bfb66e237d4801d610c  https://cdn.modrinth.com/data/BITzwT7B/versions/doOhiqAV/ClickVillagers-paper-1.6.4.jar
 plugin  GrimAC         2.3.74           3ac71c0b6ef8ab586c1dd3ab4c0b3254394ef39d048e4985efb2898b9fef628c  https://cdn.modrinth.com/data/LJNGWSvH/versions/baDrVvfo/grimac-bukkit-2.3.74.jar
 plugin  voicechat      bukkit-2.6.25    f39f2e840873aa08e0ccec733fdc824ed4c3b9282e027fd6f18a79006eebad20  https://cdn.modrinth.com/data/9eGKb6K1/versions/5OqsnSs7/voicechat-bukkit-2.6.25.jar
+plugin  SimpleVoice-Geyser  0.1.5     b2d267d7a40ada2094fed783aa9f901ae54978c62a7137a81437649c76f41176  https://cdn.modrinth.com/data/GJLuArlK/versions/uXUs0SJS/Svg-Spigot-0.1.5.jar
 plugin  WorldEdit      7.4.6            e0ce67d870ad1fef8a40dd9d7926360caf3bb44722438545d6b20b55f82a0c91  https://cdn.modrinth.com/data/1u6JkXh5/versions/YFnqiUlL/worldedit-bukkit-7.4.6.jar
 plugin  WorldGuard     7.0.21           070223c535629f3f5d15f002388c1e3ae615a5f4ba051e7ccfb5d716540547a9  https://cdn.modrinth.com/data/DKY9btbd/versions/fiHLM6oY/worldguard-bukkit-7.0.21.jar
 plugin  TradeCycle     2.1.0            4ee533db5ef8241f58ebe8eff8befc02043142ea5879e26989fbf279fe0822d0  https://cdn.modrinth.com/data/GpyBM69F/versions/oYCeMLy6/TradeCycle-2.1.0.jar

@@ -115,6 +115,24 @@ RUN javac --release 25 -Xlint:all -Werror -d /classes $(find /patch/src -name '*
       test="${test#./}" && java -cp /test-classes:/out/GrimAC.jar "$(echo "${test%.java}" | tr / .)" || exit 1; \
     done
 
+# SimpleVoice-Geyser's voice page: the repo's files in place of the jar's,
+# styled with the website's own stylesheet, so it carries the website's look,
+# sky and headings' font, and the server icon as its favicon. The plugin serves
+# a file from its web/ folder ahead of the jar's copy, and the jar's for the
+# rest. js/svg-client-version.js carries the plugin build the jar's own page
+# names, which its client must report to be let in. The page is the scratch
+# stage alone, so building that one target to a folder gives just the page.
+FROM python:3.14-alpine@sha256:a18b20ad69e74df6cf6d2e1b1a260d7a1ecf5380fd83b310f83ba88c461cf894 AS svg-client-version
+COPY build/artifacts/plugins/SimpleVoice-Geyser.jar scripts/svg-client-version.py /build/
+RUN python /build/svg-client-version.py /build/SimpleVoice-Geyser.jar /build/svg-client-version.js
+
+FROM scratch AS voice-page
+COPY plugins/SimpleVoice-Geyser/web/ /out/
+COPY --from=svg-client-version /build/svg-client-version.js /out/js/
+COPY web/src/styles.css web/src/sky.js web/src/gazebo-*.avif web/src/gazebo-*.webp server-icon.png /out/site/
+COPY web/src/fonts/monocraft.woff2 /out/site/fonts/
+COPY web/public/licenses/Monocraft-OFL.txt /out/site/licenses/
+
 # A release tag for the image's scripts, java25 because Minecraft 26.3 requires
 # Java 25, and the multi-arch digest so a re-pushed tag can't change it.
 FROM itzg/minecraft-server:2026.11.0-java25@sha256:8d5080d8dcd0a2629c2e4f248678373a337a40537ad6ef2857c7dbcda6e3eadd
@@ -257,6 +275,12 @@ COPY --from=grim /out/ /plugins/
 # ClickVillagers' turns on trade resetting and turns off its villager hoppers
 # and update check.
 # Simple Voice Chat's turns recording off: some players are minors.
+# SimpleVoice-Geyser's, for the voice page that lets players without the
+# Simple Voice Chat mod, Bedrock players among them, talk from a browser,
+# turns off the page's text chat, so chat stays in game where mutes and
+# OasisFilter see it; its default group, which OasisVoice would refuse; and
+# its update check. Its join message, which a player gets at every join until
+# they set a voice password, points at the page.
 # TradeCycle's keeps only its swap-hands-key trigger: its sneak-click one is
 # ClickVillagers' pickup.
 # TAB's turns on its spectator fix, so a player in spectator doesn't show as
@@ -283,6 +307,7 @@ COPY --from=grim /out/ /plugins/
 # Xbox sign-in, cache.json beside it, is never in the image and stays on the
 # world volume.
 COPY plugins/ /plugins/
+COPY --from=voice-page /out/ /plugins/SimpleVoice-Geyser/web/
 COPY data/ /config/
 COPY build/artifacts/datapacks/ /datapacks/
 COPY --from=repo-datapacks /out/ /datapacks/
