@@ -115,6 +115,16 @@ RUN javac --release 25 -Xlint:all -Werror -d /classes $(find /patch/src -name '*
       test="${test#./}" && java -cp /test-classes:/out/GrimAC.jar "$(echo "${test%.java}" | tr / .)" || exit 1; \
     done
 
+# SimpleVoice-Geyser's voice page: the repo's files in place of the jar's,
+# styled with the website's own stylesheet, so it carries the website's look,
+# sky and font, and the server icon as its favicon. The plugin serves a file
+# from its web/ folder ahead of the jar's copy, and the jar's for the rest.
+FROM scratch AS voice-page
+COPY plugins/SimpleVoice-Geyser/web/ /out/
+COPY web/src/styles.css web/src/sky.js web/src/gazebo-*.avif web/src/gazebo-*.webp server-icon.png /out/site/
+COPY web/src/fonts/monocraft.woff2 /out/site/fonts/
+COPY web/public/licenses/Monocraft-OFL.txt /out/site/licenses/
+
 # A release tag for the image's scripts, java25 because Minecraft 26.3 requires
 # Java 25, and the multi-arch digest so a re-pushed tag can't change it.
 FROM itzg/minecraft-server:2026.11.0-java25@sha256:8d5080d8dcd0a2629c2e4f248678373a337a40537ad6ef2857c7dbcda6e3eadd
@@ -288,6 +298,7 @@ COPY --from=grim /out/ /plugins/
 # Xbox sign-in, cache.json beside it, is never in the image and stays on the
 # world volume.
 COPY plugins/ /plugins/
+COPY --from=voice-page /out/ /plugins/SimpleVoice-Geyser/web/
 COPY data/ /config/
 COPY build/artifacts/datapacks/ /datapacks/
 COPY --from=repo-datapacks /out/ /datapacks/

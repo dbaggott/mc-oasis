@@ -403,11 +403,19 @@ check_settings "$name" value "$(printf '%s\t%s\t%s\n' \
   "$svg_config" "\$['server']['group']['default']['enabled']" false \
   "$svg_config" "\$['updatechecker']['enable']" false)" || exit 1
 echo "SimpleVoice-Geyser has web chat, its default group and its update check off"
-if ! docker exec "$name" curl --silent --fail --output /dev/null http://localhost:8080/; then
-  echo "error: SimpleVoice-Geyser's voice page isn't served on port 8080" >&2
+# The page is the repo's, not the jar's, and the website's stylesheet and the
+# script that picks its sky are served beside it.
+if ! docker exec "$name" curl --silent --fail http://localhost:8080/ | grep -q '<title>OASIS SMP Voice Chat</title>'; then
+  echo "error: port 8080 doesn't serve the repo's voice page" >&2
   exit 1
 fi
-echo "SimpleVoice-Geyser serves its voice page on port 8080"
+for asset in site/styles.css site/sky.js; do
+  if ! docker exec "$name" curl --silent --fail --output /dev/null "http://localhost:8080/$asset"; then
+    echo "error: the voice page's $asset isn't served on port 8080" >&2
+    exit 1
+  fi
+done
+echo "SimpleVoice-Geyser serves the repo's voice page on port 8080"
 
 # The Bedrock side of Technoblade's crown: Geyser's packs/ holds the repo's
 # Bedrock pack, Geyser took it without complaint, and OasisTechnoblade defined
