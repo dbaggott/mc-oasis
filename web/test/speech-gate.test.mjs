@@ -12,13 +12,17 @@ const { DEFAULT_SETTINGS, settingsConsole } = await import("../../plugins/Simple
 const FRAME = 480;
 const BLOCK = 128;
 
-// A gate scored by `probabilityAt(frameIndex)`; null leaves it unscored.
+// A gate scored by `probabilityAt(frameIndex)`; null leaves it unscored. Its
+// stand-in for RNNoise denoises nothing but, like RNNoise, gives back each
+// frame one frame late.
 function gateWith(probabilityAt, settings = {}) {
   const gate = new SpeechGate({ ...DEFAULT_SETTINGS, denoise: false, ...settings });
   let frame = 0;
+  const previous = new Float32Array(FRAME);
   if (probabilityAt) {
     gate.score = (samples, denoised) => {
-      denoised.fill(0.5);
+      denoised.set(previous);
+      previous.set(samples);
       return probabilityAt(frame++);
     };
   }
@@ -41,24 +45,26 @@ test("with nobody talking, the plugin is handed exact silence", () => {
   assert.ok(output.every((sample) => sample === 0));
 });
 
-test("while someone talks, the microphone passes unchanged, DELAY_SAMPLES late", () => {
-  const input = tone(100);
-  const output = run(gateWith(() => 1), input);
-  // The first frames after the start fade in.
-  for (let i = DELAY_SAMPLES + 10 * FRAME; i < input.length; i++) {
-    assert.equal(output[i], input[i - DELAY_SAMPLES], `sample ${i}`);
-  }
-});
+for (const denoise of [false, true]) {
+  test(`while someone talks, the microphone passes DELAY_SAMPLES late (denoise ${denoise})`, () => {
+    const input = tone(100);
+    const output = run(gateWith(() => 1, { denoise }), input);
+    // The first frames after the start fade in.
+    for (let i = DELAY_SAMPLES + 10 * FRAME; i < input.length; i++) {
+      assert.equal(output[i], input[i - DELAY_SAMPLES], `sample ${i}`);
+    }
+  });
 
-test("the gate opens in time for the start of a phrase", () => {
-  const speechFrom = 50;
-  const input = tone(100);
-  const output = run(gateWith((frame) => (frame >= speechFrom ? 1 : 0)), input);
-  const start = speechFrom * FRAME;
-  for (let i = start; i < start + 4 * FRAME; i++) {
-    assert.equal(output[i + DELAY_SAMPLES], input[i], `the phrase's sample ${i - start} was cut`);
-  }
-});
+  test(`the gate opens in time for the start of a phrase (denoise ${denoise})`, () => {
+    const speechFrom = 50;
+    const input = tone(100);
+    const output = run(gateWith((frame) => (frame >= speechFrom ? 1 : 0), { denoise }), input);
+    const start = speechFrom * FRAME;
+    for (let i = start; i < start + 4 * FRAME; i++) {
+      assert.equal(output[i + DELAY_SAMPLES], input[i], `the phrase's sample ${i - start} was cut`);
+    }
+  });
+}
 
 test("the gate holds open through a pause shorter than holdMs, and closes after a longer one", () => {
   const holdMs = 300;
@@ -115,7 +121,14 @@ test("a gate opened with close set above open stays open for holdMs", () => {
 });
 
 test("with denoise on, an open gate passes RNNoise's denoised audio", () => {
-  const output = run(gateWith(() => 1, { denoise: true }), tone(40));
+  const gate = gateWith(() => 1, { denoise: true });
+  const score = gate.score;
+  gate.score = (samples, denoised) => {
+    const probability = score(samples, denoised);
+    denoised.fill(0.5);
+    return probability;
+  };
+  const output = run(gate, tone(40));
   assert.equal(output[DELAY_SAMPLES + 20 * FRAME], 0.5);
 });
 

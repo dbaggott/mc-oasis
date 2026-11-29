@@ -14,6 +14,10 @@ const LOOKAHEAD_FRAMES = 5;
 // one frame for collecting 480 samples from the audio thread's 128-sample
 // blocks.
 export const DELAY_SAMPLES = FRAME * (LOOKAHEAD_FRAMES + 1);
+// RNNoise's denoised frame carries the audio of the frame before the one it
+// scored (its synthesis overlaps each frame with the last), so every frame
+// is queued that one frame late, denoised or not.
+const QUEUED_FRAMES = LOOKAHEAD_FRAMES - 1;
 // The mean square at which the plugin's mic-capture worklet calls a
 // 128-sample block speech.
 const PLUGIN_SPEECH_ENERGY = 0.00008;
@@ -81,24 +85,28 @@ export class SpeechGate {
     this.failed = false;
     this.onReport = () => {};
     this.frame = new Float32Array(FRAME);
+    this.previousFrame = new Float32Array(FRAME);
     this.denoised = new Float32Array(FRAME);
     // Frames waiting out the lookahead, and the spare buffers they're copied
     // into, so the audio thread allocates nothing as it runs.
     this.pending = [];
-    this.spare = Array.from({ length: LOOKAHEAD_FRAMES + 1 }, () => new Float32Array(FRAME));
+    this.spare = Array.from({ length: QUEUED_FRAMES + 1 }, () => new Float32Array(FRAME));
     this.ring = new Float32Array(8192);
     this.reset();
     this.resetStats();
   }
 
-  // Back to the start: DELAY_SAMPLES of silence queued, and the gate closed.
+  // Back to the start: DELAY_SAMPLES of silence ahead of the microphone's
+  // first sample, one frame of it the empty frame before the first, and the
+  // gate closed.
   reset() {
     this.frameFill = 0;
+    this.previousFrame.fill(0);
     this.spare.push(...this.pending);
     this.pending = [];
     this.ringRead = 0;
-    this.ringCount = DELAY_SAMPLES;
-    this.ring.fill(0, 0, DELAY_SAMPLES);
+    this.ringCount = DELAY_SAMPLES - FRAME;
+    this.ring.fill(0, 0, this.ringCount);
     this.gain = 0;
     this.smoothed = 0;
     this.isOpen = false;
@@ -137,9 +145,10 @@ export class SpeechGate {
     const passing = this.isOpen || this.settings.bypass || probability === null;
     const useDenoised = this.settings.denoise && !this.settings.bypass && probability !== null;
     const queued = this.spare.pop();
-    queued.set(useDenoised ? this.denoised : this.frame);
+    queued.set(useDenoised ? this.denoised : this.previousFrame);
+    this.previousFrame.set(this.frame);
     this.pending.push(queued);
-    if (this.pending.length > LOOKAHEAD_FRAMES) {
+    if (this.pending.length > QUEUED_FRAMES) {
       const due = this.pending.shift();
       this.writeRing(due, passing ? 1 : 0);
       this.spare.push(due);
