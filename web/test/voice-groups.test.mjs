@@ -36,6 +36,13 @@ test("lists no group first, then each group by name", () => {
   ]);
 });
 
+test("lists the player's own group even when it isn't one they can join", () => {
+  assert.deepEqual(
+    groupChoices({ ...OUT, current: "Hidden", currentType: "OPEN" }).map((choice) => choice.value),
+    ["", "Group VC", "Staff VC", "Hidden"],
+  );
+});
+
 test("says who hears whom for the group's type, or for none", () => {
   assert.equal(groupHint(OUT), "You hear players near you, and they hear you.");
   assert.match(groupHint(IN), /don't hear you/);

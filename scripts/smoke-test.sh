@@ -148,7 +148,7 @@ echo "Geyser on NetherNet with built-in signaling"
 
 # OasisVoice made the voice chat groups, and gave the voice page a way to join
 # them. Simple Voice Chat starts its voice server after the plugins enable,
-# and both happen then.
+# and the groups are made then.
 deadline=$((SECONDS + 60))
 until voice_logs="$(docker logs "$name" 2>&1)" \
     && grep --quiet --fixed-strings '[OasisVoice] Created the voice group Group VC' <<<"$voice_logs" \

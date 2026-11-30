@@ -37,6 +37,7 @@ public final class OasisVoice extends JavaPlugin implements VoicechatPlugin {
     private final UUID groupId = UUID.randomUUID();
     private VoiceMutes voiceMutes;
     private AdminGroup adminGroup;
+    private WebGroups webGroups;
 
     @Override
     public void onEnable() {
@@ -57,12 +58,16 @@ public final class OasisVoice extends JavaPlugin implements VoicechatPlugin {
             throw new IllegalStateException("Simple Voice Chat's service isn't registered");
         }
         service.registerPlugin(this);
+        registerWebGroups();
     }
 
     @Override
     public void onDisable() {
         if (voiceMutes != null) {
             voiceMutes.disable();
+        }
+        if (webGroups != null) {
+            webGroups.stop();
         }
     }
 
@@ -82,15 +87,17 @@ public final class OasisVoice extends JavaPlugin implements VoicechatPlugin {
     private void createGroups(VoicechatServerStartedEvent event) {
         createGroup(event.getVoicechat(), groupId, GROUP_NAME, Group.Type.OPEN);
         adminGroup.create(event.getVoicechat());
-        startWebGroups(event.getVoicechat());
+        if (webGroups != null) {
+            webGroups.voicechatStarted(event.getVoicechat());
+        }
     }
 
-    private void startWebGroups(VoicechatServerApi voicechat) {
+    private void registerWebGroups() {
         if (!getServer().getPluginManager().isPluginEnabled("SimpleVoice-Geyser")) {
             return;
         }
         try {
-            WebGroups.start(this, voicechat, adminGroup::admits);
+            webGroups = WebGroups.register(this, adminGroup::admits);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             // A SimpleVoice-Geyser whose internals changed: everything but the voice page's groups still works.
             getLogger().log(Level.SEVERE, "Couldn't let the voice page join voice groups", e);

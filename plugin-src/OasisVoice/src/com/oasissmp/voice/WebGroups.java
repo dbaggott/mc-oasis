@@ -18,7 +18,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.BiConsumer;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -41,8 +43,8 @@ import org.bukkit.plugin.java.JavaPlugin;
  */
 final class WebGroups {
 
-    // What SimpleVoice-Geyser's own group joining asks for.
-    static final String JOIN_PERMISSION = "svg.vc.group.join";
+    // What SimpleVoice-Geyser's own group joining asks for. Leaving asks for nothing.
+    private static final String JOIN_PERMISSION = "svg.vc.group.join";
 
     // Ticks between checks for a list that changed: another player joining
     // a group, a permission changing, a page connecting.
@@ -54,38 +56,54 @@ final class WebGroups {
     // that reconnects gets it again.
     private record Sent(SvgConnection connection, String packet) { }
 
+    private record Request(SvgConnection connection, String name) { }
+
     private final JavaPlugin plugin;
-    private final VoicechatServerApi voicechat;
     private final BiPredicate<Player, Group> admits;
     private final Map<UUID, Sent> sent = new HashMap<>();
+    // SimpleVoice-Geyser's sends block until the page takes them, so they go
+    // out here rather than on the server's thread, one at a time and in order.
+    private final ExecutorService sender = Executors.newSingleThreadExecutor(
+            Thread.ofPlatform().name("OasisVoice voice page groups").daemon().factory());
+    // Null until Simple Voice Chat's voice server starts.
+    private volatile VoicechatServerApi voicechat;
 
-    private WebGroups(JavaPlugin plugin, VoicechatServerApi voicechat, BiPredicate<Player, Group> admits) {
+    private WebGroups(JavaPlugin plugin, BiPredicate<Player, Group> admits) {
         this.plugin = plugin;
-        this.voicechat = voicechat;
         this.admits = admits;
     }
 
     /**
      * Adds {@code join_group} and {@code leave_group} to SimpleVoice-Geyser's
-     * websocket and starts pushing each page its list. SimpleVoice-Geyser
-     * offers no way to add a packet, so its handler is reached by reflection;
-     * a SimpleVoice-Geyser without it fails here.
+     * websocket and starts pushing each page its list once the voice server
+     * starts. Called as OasisVoice enables, before any player can be online to
+     * send them. SimpleVoice-Geyser offers no way to add a packet, so its
+     * handler is reached by reflection; a SimpleVoice-Geyser without it fails here.
      */
-    static void start(JavaPlugin plugin, VoicechatServerApi voicechat, BiPredicate<Player, Group> admits)
+    static WebGroups register(JavaPlugin plugin, BiPredicate<Player, Group> admits)
             throws ReflectiveOperationException {
         Field field = JettyWebSocket.class.getDeclaredField("packetHandler");
         field.setAccessible(true);
         PacketHandler handler = (PacketHandler) field.get(null);
-        WebGroups groups = new WebGroups(plugin, voicechat, admits);
+        WebGroups groups = new WebGroups(plugin, admits);
         handler.register(groups.packet("join_group", groups::join));
         handler.register(groups.packet("leave_group", groups::leave));
         plugin.getServer().getScheduler().runTaskTimer(plugin, groups::refresh, REFRESH_TICKS, REFRESH_TICKS);
         plugin.getLogger().info("The voice page can join and leave voice groups");
+        return groups;
+    }
+
+    void voicechatStarted(VoicechatServerApi voicechat) {
+        this.voicechat = voicechat;
+    }
+
+    void stop() {
+        sender.shutdownNow();
     }
 
     // SimpleVoice-Geyser handles packets on its websocket's threads; the
     // request is carried out on the server's.
-    private Packet packet(String type, BiConsumer<Player, Request> action) {
+    private Packet packet(String type, BiFunction<Player, Request, String> action) {
         return new Packet() {
             @Override
             public String getType() {
@@ -105,47 +123,55 @@ final class WebGroups {
         };
     }
 
-    private record Request(SvgConnection connection, String name) { }
-
-    // Whatever the outcome, the page gets the list back: its picker waits for it.
-    private void carryOut(BiConsumer<Player, Request> action, Request request) {
+    // Whatever the outcome, the page gets the list back, after the error if
+    // there is one: its picker waits for the list.
+    private void carryOut(BiFunction<Player, Request, String> action, Request request) {
         Player player = plugin.getServer().getPlayer(request.connection().getUuid());
-        if (player == null) {
-            // Gone from the game: SimpleVoice-Geyser closes their page's connection.
+        if (player == null || voicechat == null) {
+            // Gone from the game, and SimpleVoice-Geyser closes their page's
+            // connection; or no voice server, so no page has been let in.
             return;
         }
-        if (player.hasPermission(JOIN_PERMISSION)) {
-            action.accept(player, request);
-        } else {
-            request.connection().sendError("You can't join voice groups.", false);
-        }
-        send(player, request.connection());
+        String error = action.apply(player, request);
+        JSONObject packet = packetFor(player);
+        sent.put(player.getUniqueId(), new Sent(request.connection(), packet.toString()));
+        sender.execute(() -> {
+            if (error != null) {
+                request.connection().sendError(error, false);
+            }
+            request.connection().sendJson(packet);
+        });
     }
 
-    private void join(Player player, Request request) {
+    // The error to show the page, or null once the player is in the group.
+    private String join(Player player, Request request) {
+        if (!player.hasPermission(JOIN_PERMISSION)) {
+            return "You can't join voice groups.";
+        }
         Group group = joinable(player).stream()
                 .filter(candidate -> candidate.getName().equals(request.name()))
                 .findFirst().orElse(null);
         VoicechatConnection voice = voicechat.getConnectionOf(player.getUniqueId());
         if (group == null || voice == null) {
-            request.connection().sendError("You can't join that group.", false);
-            return;
+            return "You can't join that group.";
         }
         voice.setGroup(group);
         // Simple Voice Chat says nothing when a listener refuses the join.
-        if (!isIn(voice, group)) {
-            request.connection().sendError("You can't join that group.", false);
-        }
+        return isIn(voice, group) ? null : "You can't join that group.";
     }
 
-    private void leave(Player player, Request request) {
+    private String leave(Player player, Request request) {
         VoicechatConnection voice = voicechat.getConnectionOf(player.getUniqueId());
         if (voice != null) {
             voice.setGroup(null);
         }
+        return null;
     }
 
     private void refresh() {
+        if (voicechat == null) {
+            return;
+        }
         sent.keySet().removeIf(uuid -> plugin.getServer().getPlayer(uuid) == null);
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             SvgConnection connection = SvgCore.getConnectionManager().get(player.getUniqueId());
@@ -156,18 +182,10 @@ final class WebGroups {
             Sent last = sent.get(player.getUniqueId());
             JSONObject packet = packetFor(player);
             if (last == null || last.connection() != connection || !last.packet().equals(packet.toString())) {
-                send(player, connection, packet);
+                sent.put(player.getUniqueId(), new Sent(connection, packet.toString()));
+                sender.execute(() -> connection.sendJson(packet));
             }
         }
-    }
-
-    private void send(Player player, SvgConnection connection) {
-        send(player, connection, packetFor(player));
-    }
-
-    private void send(Player player, SvgConnection connection, JSONObject packet) {
-        connection.sendJson(packet);
-        sent.put(player.getUniqueId(), new Sent(connection, packet.toString()));
     }
 
     private JSONObject packetFor(Player player) {

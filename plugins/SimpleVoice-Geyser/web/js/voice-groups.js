@@ -14,11 +14,17 @@ const HEARD_BY = {
   ISOLATED: "Only the group hears you, and you hear only the group.",
 };
 
-/** The options to show for a `groups` packet, no group first. */
+/**
+ * The options to show for a `groups` packet, no group first. The player's own
+ * group is among them even when the list leaves it out, as one they can't
+ * join, so the picker still shows where they are.
+ */
 export function groupChoices(packet) {
+  const names = packet.groups.map(({ name }) => name);
+  if (packet.current != null && !names.includes(packet.current)) names.push(packet.current);
   return [
     { value: NO_GROUP, label: "None: just players near you" },
-    ...packet.groups.map(({ name }) => ({ value: name, label: name })),
+    ...names.map((name) => ({ value: name, label: name })),
   ];
 }
 
