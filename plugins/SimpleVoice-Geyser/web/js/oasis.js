@@ -32,8 +32,7 @@ transmitMode.addEventListener("change", speechGate.refresh);
 installVoiceGroups({
   field: document.getElementById("voice-group-field"),
   select: document.getElementById("voice-group"),
-  hint: document.getElementById("voice-group-hint"),
-  members: document.getElementById("voice-group-members"),
+  about: document.getElementById("voice-group-about"),
 });
 
 document.documentElement.dataset.sky = skyFor(

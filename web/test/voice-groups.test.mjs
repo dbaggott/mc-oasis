@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { groupChoices, groupHint, groupMembers, requestFor, installVoiceGroups } = await import(
+const { groupChoices, groupLines, requestFor, installVoiceGroups } = await import(
   "../../plugins/SimpleVoice-Geyser/web/js/voice-groups.js"
 );
 
@@ -43,16 +43,22 @@ test("lists the player's own group even when it isn't one they can join", () => 
   );
 });
 
-test("says who hears whom for the group's type, or for none", () => {
-  assert.equal(groupHint(OUT), "You hear players near you, and they hear you.");
-  assert.match(groupHint(IN), /don't hear you/);
-  assert.match(groupHint({ ...IN, currentType: "ISOLATED" }), /^Only the group hears you/);
+test("out of a group, says the player talks with players near them", () => {
+  assert.deepEqual(groupLines(OUT), ["You can talk to and hear other voice chat players that are near you."]);
 });
 
-test("names the others in the group, and nobody when out of one", () => {
-  assert.equal(groupMembers(IN), "In the group with you: Zed");
-  assert.equal(groupMembers({ ...IN, members: [IN.members[0]] }), "Nobody else is in the group yet.");
-  assert.equal(groupMembers(OUT), "");
+test("in a group, says they talk with the group, what its type means nearby, and who else is in it", () => {
+  assert.deepEqual(groupLines(IN), [
+    "You can talk to and hear other players in the group.",
+    "You can still hear voice chat players near you, but they can't hear you.",
+    "In the group with you: Zed",
+  ]);
+  assert.equal(groupLines({ ...IN, currentType: "OPEN" })[1], "Voice chat players near you can still talk to and hear you.");
+  assert.equal(
+    groupLines({ ...IN, currentType: "ISOLATED" })[1],
+    "You can't talk to or hear voice chat players near you who aren't in the group.",
+  );
+  assert.equal(groupLines({ ...IN, members: [IN.members[0]] })[2], "You are the only one in the group right now.");
 });
 
 test("asks to join the chosen group, or to leave for none", () => {
@@ -97,6 +103,7 @@ class FakeSocket extends FakeElement {
 function install() {
   globalThis.window = { WebSocket: FakeSocket };
   globalThis.WebSocket = FakeSocket;
+  globalThis.document = { createElement: () => ({}) };
   globalThis.Option = class {
     constructor(label, value) {
       Object.assign(this, { label, value });
@@ -105,8 +112,7 @@ function install() {
   const page = {
     field: new FakeElement(),
     select: new FakeElement(),
-    hint: new FakeElement(),
-    members: new FakeElement(),
+    about: new FakeElement(),
   };
   installVoiceGroups(page);
   return { page, socket: new window.WebSocket("wss://voice.example/ws") };
@@ -119,7 +125,7 @@ test("shows the picker once the server sends the groups, with the player's own c
   assert.equal(page.field.hidden, false);
   assert.deepEqual(page.select.options.map((option) => option.value), ["", "Group VC", "Staff VC"]);
   assert.equal(page.select.value, "Staff VC");
-  assert.equal(page.members.textContent, "In the group with you: Zed");
+  assert.deepEqual(page.about.options.map((line) => line.textContent), groupLines(IN));
 });
 
 test("sends the choice and waits for the server's answer", () => {

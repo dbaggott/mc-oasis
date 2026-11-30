@@ -8,10 +8,11 @@
 // The <select> value for no group: a group's name is never empty.
 const NO_GROUP = "";
 
-const HEARD_BY = {
-  OPEN: "The group hears you wherever they are, and so do players near you.",
-  NORMAL: "The group hears you wherever they are. You still hear players near you, but they don't hear you.",
-  ISOLATED: "Only the group hears you, and you hear only the group.",
+// What each group type means for the voice chat players near a member.
+const NEARBY = {
+  OPEN: "Voice chat players near you can still talk to and hear you.",
+  NORMAL: "You can still hear voice chat players near you, but they can't hear you.",
+  ISOLATED: "You can't talk to or hear voice chat players near you who aren't in the group.",
 };
 
 /**
@@ -28,17 +29,15 @@ export function groupChoices(packet) {
   ];
 }
 
-/** What being in the packet's group, or in none, means for who hears whom. */
-export function groupHint(packet) {
-  if (packet.current == null) return "You hear players near you, and they hear you.";
-  return HEARD_BY[packet.currentType] ?? HEARD_BY.OPEN;
-}
-
-/** Who else is in the player's group, or an empty string. */
-export function groupMembers(packet) {
-  if (packet.current == null) return "";
+/** The lines saying who the player can talk to and hear, and who else is in their group. */
+export function groupLines(packet) {
+  if (packet.current == null) return ["You can talk to and hear other voice chat players that are near you."];
   const others = packet.members.filter((member) => !member.self).map((member) => member.name);
-  return others.length ? `In the group with you: ${others.join(", ")}` : "Nobody else is in the group yet.";
+  return [
+    "You can talk to and hear other players in the group.",
+    NEARBY[packet.currentType] ?? NEARBY.OPEN,
+    others.length ? `In the group with you: ${others.join(", ")}` : "You are the only one in the group right now.",
+  ];
 }
 
 /** The packet asking to be in the group the select names. */
@@ -48,7 +47,7 @@ export function requestFor(value) {
 
 // The server answers a choice with the groups, after an error if it refused
 // one, which the plugin's own script shows along the top of the page.
-export function installVoiceGroups({ field, select, hint, members }) {
+export function installVoiceGroups({ field, select, about }) {
   let socket = null;
   let shown = null;
 
@@ -59,8 +58,12 @@ export function installVoiceGroups({ field, select, hint, members }) {
     );
     select.value = packet.current ?? NO_GROUP;
     select.disabled = false;
-    hint.textContent = groupHint(packet);
-    members.textContent = groupMembers(packet);
+    about.replaceChildren(...groupLines(packet).map((line) => {
+      const paragraph = document.createElement("p");
+      paragraph.className = "hint";
+      paragraph.textContent = line;
+      return paragraph;
+    }));
     field.hidden = false;
   };
 
