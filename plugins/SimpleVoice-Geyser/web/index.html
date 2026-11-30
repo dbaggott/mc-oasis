@@ -40,13 +40,19 @@
 
         <section class="panel-section for-edition hiddenWhenConnected" data-edition="java" aria-labelledby="java-heading">
             <h2 id="java-heading">Instructions</h2>
-            <p class="warning">Installing the Simple Voice Chat (SVC) mod is the recommended way to use voice chat. Only use this page if you haven't yet installed SVC.</p>
+            <p class="warning">Installing the Simple Voice Chat (SVC) mod is the recommended way to use voice chat. Only
+                use this page if you haven't yet installed SVC.
+            </p>
             <ol>
                 <li>Join the OASIS SMP server in Minecraft.</li>
                 <li>
                     Pick a voice chat password, 8 to 32 characters with no spaces, and type in chat:
                     <pre class="command"><code>/svg pswd &lt;password&gt; confirm</code></pre>
                     (replace <code>&lt;password&gt;</code> with your actual password)
+                    <p><em>
+                        Note that the password is saved, so you only need to run this command once. If you forgot your
+                        password, then run it again to pick a new one.
+                    </em></p>
                 </li>
                 <li>Enter your Minecraft username and that same password below.</li>
                 <li>Choose your microphone and speaker, then press Start. Keep this page open while you play.</li>
@@ -55,13 +61,19 @@
 
         <section class="panel-section for-edition hiddenWhenConnected" data-edition="bedrock" aria-labelledby="bedrock-heading">
             <h2 id="bedrock-heading">Instructions</h2>
-            <p class="warning">Bedrock has no voice chat of its own, so you talk through this page. On a console, open it on a phone or computer next to you.</p>
+            <p class="warning">Bedrock has no voice chat of its own, so you talk through this page. On a console, open
+                it on a phone or computer next to you.
+            </p>
             <ol>
                 <li>Join the OASIS SMP server in Minecraft.</li>
                 <li>
                     Type in chat:
                     <pre class="command"><code>/svg pswd</code></pre>
                     and pick a voice chat password in the form that opens.
+                    <p><em>
+                        Note that the password is saved, so you only need to run this command once. If you forgot your
+                        password, then run it again to pick a new one.
+                    </em></p>
                 </li>
                 <li>
                     Enter your username and that same password below.
@@ -80,7 +92,6 @@
             <div class="field hiddenWhenConnected">
                 <label for="password">Password</label>
                 <div class="password">
-                    <!-- Shown as typed until hidden: it is typed here once, beside the game, after being chosen moments before. -->
                     <input type="text" id="password" name="password" required autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" data-svg="form.password">
                     <button class="reveal" type="button" aria-controls="password" aria-pressed="true" aria-label="Show password">
                         <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
