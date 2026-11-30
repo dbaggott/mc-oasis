@@ -29,7 +29,7 @@ export function groupLines(packet) {
   const others = packet.members.filter((member) => !member.self).map((member) => member.name);
   return [
     nearby,
-    "You can talk to and hear other players in this group no matter where they are in the game.",
+    "You can also talk to and hear other players in this group no matter where they are in the game.",
     others.length
       ? `The following players are in this group with you: ${others.join(", ")}`
       : "No one else has joined this group yet.",
