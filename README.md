@@ -14,6 +14,14 @@ The repo is public. Usernames, gamertags, UUIDs and anything else that identifie
 not in config, comments, tests or examples. The allowlist and ops list are managed privately and handed to
 the container when it starts.
 
+## The world seed
+
+The seed stays out of the repo too: anyone with it can map every structure and biome. It is the `seed`
+variable in the infrastructure's `apps/mc-oasis/terraform.tfvars`, handed to the server when it starts, and
+applies only when a world is first generated. `plugins/OasisSpawn/spawn.seed-sha256` is that seed's hash, so a
+new seed needs spawn captured again in a world on it, with its hash, or OasisSpawn leaves the new world's
+spawn alone.
+
 ## Layout
 
 ```

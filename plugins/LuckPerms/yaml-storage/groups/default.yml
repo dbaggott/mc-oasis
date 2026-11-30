@@ -7,6 +7,11 @@
 # everyone, but its plugin.yml declares them with no default, which Bukkit
 # registers as ops-only, and LuckPerms answers from that registration. So
 # they're granted here.
+#
+# SimpleVoice-Geyser asks for svg.vc.group.join, which its plugin.yml doesn't
+# declare, for a player to join a voice group without the mod: from the voice
+# page, by /svg jgroup, or by its Bedrock form. OasisVoice still decides which
+# groups each player can join.
 name: default
 permissions:
 - bukkit.command.plugins:
@@ -26,3 +31,4 @@ permissions:
 - voicechat.groups
 - voicechat.listen
 - voicechat.speak
+- svg.vc.group.join

@@ -2,8 +2,10 @@ name: OasisVoice
 version: 1.0.0
 main: com.oasissmp.voice.OasisVoice
 api-version: '26.3'
-description: The Oasis's Simple Voice Chat groups, with LibertyBans mutes applied to voice chat
+description: The Oasis's Simple Voice Chat groups, joinable from the voice page too, with LibertyBans mutes applied to voice chat
 depend: [voicechat, LibertyBans, LuckPerms]
+# Loaded first when present, so the voice page's groups can use its classes.
+softdepend: [SimpleVoice-Geyser]
 permissions:
   oasisvoice.admin-group:
     description: Join the Staff VC voice group

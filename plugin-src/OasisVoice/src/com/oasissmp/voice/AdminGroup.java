@@ -58,7 +58,7 @@ final class AdminGroup {
         VoicechatConnection connection = event.getConnection();
         Player player = connection == null
                 ? null : plugin.getServer().getPlayer(connection.getPlayer().getUuid());
-        if (player != null && player.hasPermission(PERMISSION)) {
+        if (player != null && admits(player, event.getGroup())) {
             return;
         }
         event.cancel();
@@ -66,6 +66,11 @@ final class AdminGroup {
             ((Audience) player).sendMessage(
                     Component.text("You cannot join this group.", NamedTextColor.RED));
         }
+    }
+
+    /** Whether the player may join the group, as far as this group goes. */
+    boolean admits(Player player, Group group) {
+        return !id.equals(group.getId()) || player.hasPermission(PERMISSION);
     }
 
     // A member who loses the permission is taken out of the group. LuckPerms

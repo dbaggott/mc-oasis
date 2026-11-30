@@ -146,20 +146,22 @@ check_geyser_nethernet() {
 check_geyser_nethernet "" || exit 1
 echo "Geyser on NetherNet with built-in signaling"
 
-# OasisVoice made the voice chat groups. Simple Voice Chat starts its voice
-# server after the plugins enable, and the groups are made then.
+# OasisVoice made the voice chat groups, and gave the voice page a way to join
+# them. Simple Voice Chat starts its voice server after the plugins enable,
+# and the groups are made then.
 deadline=$((SECONDS + 60))
 until voice_logs="$(docker logs "$name" 2>&1)" \
     && grep --quiet --fixed-strings '[OasisVoice] Created the voice group Group VC' <<<"$voice_logs" \
-    && grep --quiet --fixed-strings '[OasisVoice] Created the voice group Staff VC' <<<"$voice_logs"; do
+    && grep --quiet --fixed-strings '[OasisVoice] Created the voice group Staff VC' <<<"$voice_logs" \
+    && grep --quiet --fixed-strings '[OasisVoice] The voice page can join and leave voice groups' <<<"$voice_logs"; do
   if [[ "$(docker inspect --format '{{.State.Running}}' "$name")" != true ]] || ((SECONDS >= deadline)); then
     docker logs "$name" 2>&1 | grep --after-context=10 --fixed-strings 'OasisVoice' | tail -n 60 || true
-    echo "error: OasisVoice didn't create both voice chat groups within 60s of 'Done ('" >&2
+    echo "error: OasisVoice didn't create both voice chat groups and make them joinable from the voice page within 60s of 'Done ('" >&2
     exit 1
   fi
   sleep 2
 done
-echo "voice chat groups created"
+echo "voice chat groups created, and joinable from the voice page"
 
 # rcon-cli authenticates with the password the image generated at start, so
 # this also proves nothing has to supply one. It has to run as the server's own

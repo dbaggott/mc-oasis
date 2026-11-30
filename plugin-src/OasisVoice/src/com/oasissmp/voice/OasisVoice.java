@@ -11,6 +11,7 @@ import de.maxhenkel.voicechat.api.events.JoinGroupEvent;
 import de.maxhenkel.voicechat.api.events.MicrophonePacketEvent;
 import de.maxhenkel.voicechat.api.events.VoicechatServerStartedEvent;
 import java.util.UUID;
+import java.util.logging.Level;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -26,7 +27,8 @@ import space.arim.omnibus.OmnibusProvider;
  * <p>{@value #GROUP_NAME} is open to everyone: its members hear each other
  * wherever they are, and still hear and are heard by anyone near them by
  * proximity. {@link AdminGroup} is the admins'. Both are persistent, so they
- * stay listed for players to join while they're empty.
+ * stay listed for players to join while they're empty. {@link WebGroups} lets
+ * players on SimpleVoice-Geyser's voice page join and leave them.
  */
 public final class OasisVoice extends JavaPlugin implements VoicechatPlugin {
 
@@ -35,6 +37,7 @@ public final class OasisVoice extends JavaPlugin implements VoicechatPlugin {
     private final UUID groupId = UUID.randomUUID();
     private VoiceMutes voiceMutes;
     private AdminGroup adminGroup;
+    private WebGroups webGroups;
 
     @Override
     public void onEnable() {
@@ -55,12 +58,16 @@ public final class OasisVoice extends JavaPlugin implements VoicechatPlugin {
             throw new IllegalStateException("Simple Voice Chat's service isn't registered");
         }
         service.registerPlugin(this);
+        registerWebGroups();
     }
 
     @Override
     public void onDisable() {
         if (voiceMutes != null) {
             voiceMutes.disable();
+        }
+        if (webGroups != null) {
+            webGroups.stop();
         }
     }
 
@@ -80,6 +87,21 @@ public final class OasisVoice extends JavaPlugin implements VoicechatPlugin {
     private void createGroups(VoicechatServerStartedEvent event) {
         createGroup(event.getVoicechat(), groupId, GROUP_NAME, Group.Type.OPEN);
         adminGroup.create(event.getVoicechat());
+        if (webGroups != null) {
+            webGroups.voicechatStarted(event.getVoicechat());
+        }
+    }
+
+    private void registerWebGroups() {
+        if (!getServer().getPluginManager().isPluginEnabled("SimpleVoice-Geyser")) {
+            return;
+        }
+        try {
+            webGroups = WebGroups.register(this, adminGroup::admits);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            // A SimpleVoice-Geyser whose internals changed: everything but the voice page's groups still works.
+            getLogger().log(Level.SEVERE, "Couldn't let the voice page join voice groups", e);
+        }
     }
 
     void createGroup(VoicechatServerApi voicechat, UUID id, String name, Group.Type type) {

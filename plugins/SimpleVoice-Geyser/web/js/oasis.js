@@ -1,10 +1,11 @@
 // The voice page's own behaviour, beside the plugin's scripts: the website's
 // sky for the visitor's hour, the edition question remembered for their next
 // visit, the password's show/hide button, the join button's Start/Stop label,
-// echo cancellation and automatic gain control on the microphone, and the
-// speech gate on what it sends.
+// echo cancellation and automatic gain control on the microphone, the
+// speech gate on what it sends, and the voice group picker.
 import { skyFor } from "../site/sky.js";
 import { installSpeechGate } from "./speech-gate.js";
+import { installVoiceGroups } from "./voice-groups.js";
 
 // The plugin captures the microphone with echo cancellation off, so everyone
 // hears their own voice back from a player on speakers, which players' parents
@@ -27,6 +28,12 @@ if (getUserMedia) {
 const transmitMode = document.getElementById("transmit-mode");
 const speechGate = installSpeechGate({ isPushToTalk: () => transmitMode.value === "ptt" });
 transmitMode.addEventListener("change", speechGate.refresh);
+
+installVoiceGroups({
+  field: document.getElementById("voice-group-field"),
+  select: document.getElementById("voice-group"),
+  about: document.getElementById("voice-group-about"),
+});
 
 document.documentElement.dataset.sky = skyFor(
   new URLSearchParams(location.search).get("sky"),
