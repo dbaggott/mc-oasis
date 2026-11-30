@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "description": "Puts back the vanilla enchantments the enchant disabler's copies of Dungeons and Taverns' tags drop",
+    "min_format": [121, 0],
+    "max_format": [121, 0]
+  }
+}

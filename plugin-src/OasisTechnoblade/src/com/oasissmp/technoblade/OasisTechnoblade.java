@@ -422,7 +422,7 @@ public final class OasisTechnoblade extends JavaPlugin implements Listener {
                 spawned.addScoreboardTag(TAG);
                 spawned.setPersistent(true);
                 crownHead(spawned);
-                spawned.setRemoveWhenFarAway(false);
+                spawned.setPersistenceRequired(true);
                 saveRecord(new PigRecord(spawned.getUniqueId(), spot.getWorld().getKey().asString(),
                         pos(spot), Instant.now()));
             });
