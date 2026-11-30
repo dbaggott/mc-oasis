@@ -42,6 +42,7 @@ scripts/
   fetch-artifacts.sh     downloads everything in artifacts.lock and verifies each sha256
   patch-worldguard.py    run by the Docker build: sets the repeat delay on WorldGuard's region messages to 1.5 s
   patch-simplevoice-geyser.py  run by the Docker build: has SimpleVoice-Geyser's /svg pswd warn and ask to confirm only for a typed password
+  restore-dnt-enchant-tags.py  run by the Docker build: puts back in datapacks/42-dnt-enchant-tags/ the vanilla enchantments DnT has added to tags the enchant disabler replaces
   smoke-test.sh          starts a built image on a throwaway world; checks every plugin and datapack loads and every config setting applies
   bump-bedrock.sh        moves the Geyser, Floodgate and MCXboxBroadcast lines in artifacts.lock to their newest builds at least 48 hours old
   build-pack.sh          zips a resource pack so the same files always give the same bytes
@@ -120,6 +121,11 @@ A SimpleVoice-Geyser build fails the Docker build at `scripts/patch-simplevoice-
 it rewrites. Check `SvgCommand.sendPasswordSecurityWarning` still opens the form, warns and asks to confirm with the
 same instructions and constant pool indexes, and `PswdCommand`'s usage line is unchanged, then pin the classes' new
 sha256s there. If the new build warns and asks to confirm only for a typed password, drop the patch.
+
+A Dungeons and Taverns or enchant disabler bump can fail the Docker build at `scripts/restore-dnt-enchant-tags.py`.
+If it says the disabler's tags lack no vanilla enchantment, the disabler has caught up: drop the pack, the script and
+its `COPY` and `RUN` lines. If it names a tag reference the disabler's copy lacks, check whether that tag holds DnT's
+own enchantments, and have the script restore the reference or leave it out.
 
 A GrimAC build fails the Docker build at `grim-fluid-patch/`, which is pinned to the one packetevents class it
 rewrites. To see whether the new build bundles packetevents with
