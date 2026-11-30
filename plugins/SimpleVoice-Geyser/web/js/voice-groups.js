@@ -8,13 +8,6 @@
 // The <select> value for no group: a group's name is never empty.
 const NO_GROUP = "";
 
-// What each group type means for the voice chat players near a member.
-const NEARBY = {
-  OPEN: "Voice chat players near you can still talk to and hear you.",
-  NORMAL: "You can still hear voice chat players near you, but they can't hear you.",
-  ISOLATED: "You can't talk to or hear voice chat players near you who aren't in the group.",
-};
-
 /**
  * The options to show for a `groups` packet, no group first. The player's own
  * group is among them even when the list leaves it out, as one they can't
@@ -24,19 +17,22 @@ export function groupChoices(packet) {
   const names = packet.groups.map(({ name }) => name);
   if (packet.current != null && !names.includes(packet.current)) names.push(packet.current);
   return [
-    { value: NO_GROUP, label: "None: just players near you" },
+    { value: NO_GROUP, label: "None" },
     ...names.map((name) => ({ value: name, label: name })),
   ];
 }
 
 /** The lines saying who the player can talk to and hear, and who else is in their group. */
 export function groupLines(packet) {
-  if (packet.current == null) return ["You can talk to and hear other voice chat players that are near you."];
+  const nearby = "You can talk to and hear other voice chat players that are near you.";
+  if (packet.current == null) return [nearby];
   const others = packet.members.filter((member) => !member.self).map((member) => member.name);
   return [
-    "You can talk to and hear other players in the group.",
-    NEARBY[packet.currentType] ?? NEARBY.OPEN,
-    others.length ? `In the group with you: ${others.join(", ")}` : "You are the only one in the group right now.",
+    nearby,
+    "You can talk to and hear other players in this group no matter where they are in the game.",
+    others.length
+      ? `The following players are in this group with you: ${others.join(", ")}`
+      : "No one else has joined this group yet.",
   ];
 }
 

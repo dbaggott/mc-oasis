@@ -30,7 +30,7 @@ const IN = {
 
 test("lists no group first, then each group by name", () => {
   assert.deepEqual(groupChoices(OUT), [
-    { value: "", label: "None: just players near you" },
+    { value: "", label: "None" },
     { value: "Group VC", label: "Group VC" },
     { value: "Staff VC", label: "Staff VC" },
   ]);
@@ -47,18 +47,13 @@ test("out of a group, says the player talks with players near them", () => {
   assert.deepEqual(groupLines(OUT), ["You can talk to and hear other voice chat players that are near you."]);
 });
 
-test("in a group, says they talk with the group, what its type means nearby, and who else is in it", () => {
+test("in a group, adds that they talk with the group anywhere, and who else is in it", () => {
   assert.deepEqual(groupLines(IN), [
-    "You can talk to and hear other players in the group.",
-    "You can still hear voice chat players near you, but they can't hear you.",
-    "In the group with you: Zed",
+    "You can talk to and hear other voice chat players that are near you.",
+    "You can talk to and hear other players in this group no matter where they are in the game.",
+    "The following players are in this group with you: Zed",
   ]);
-  assert.equal(groupLines({ ...IN, currentType: "OPEN" })[1], "Voice chat players near you can still talk to and hear you.");
-  assert.equal(
-    groupLines({ ...IN, currentType: "ISOLATED" })[1],
-    "You can't talk to or hear voice chat players near you who aren't in the group.",
-  );
-  assert.equal(groupLines({ ...IN, members: [IN.members[0]] })[2], "You are the only one in the group right now.");
+  assert.equal(groupLines({ ...IN, members: [IN.members[0]] })[2], "No one else has joined this group yet.");
 });
 
 test("asks to join the chosen group, or to leave for none", () => {
