@@ -22,13 +22,21 @@ export function groupChoices(packet) {
   ];
 }
 
+// Who a player hears and is heard by nearby, by their group's type: an open
+// group's members and a player in none both ways, a normal group's members
+// only hearing, an isolated group's neither.
+const NEARBY = "You can talk to and hear other voice chat players near you.";
+const NEARBY_IN = {
+  NORMAL: "You can hear other voice chat players near you, but they can't hear you.",
+  ISOLATED: "You can't talk to or hear voice chat players near you who aren't in this group.",
+};
+
 /** The lines saying who the player can talk to and hear, and who else is in their group. */
 export function groupLines(packet) {
-  const nearby = "You can talk to and hear other voice chat players near you.";
-  if (packet.current == null) return [nearby];
+  if (packet.current == null) return [NEARBY];
   const others = packet.members.filter((member) => !member.self).map((member) => member.name);
   return [
-    nearby,
+    NEARBY_IN[packet.currentType] ?? NEARBY,
     "You can also talk to and hear other players in this group wherever they are in the game.",
     others.length
       ? `Also in this group: ${others.join(", ")}.`
