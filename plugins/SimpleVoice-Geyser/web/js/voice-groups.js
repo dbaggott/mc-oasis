@@ -24,14 +24,14 @@ export function groupChoices(packet) {
 
 /** The lines saying who the player can talk to and hear, and who else is in their group. */
 export function groupLines(packet) {
-  const nearby = "You can talk to and hear other voice chat players that are near you.";
+  const nearby = "You can talk to and hear other voice chat players near you.";
   if (packet.current == null) return [nearby];
   const others = packet.members.filter((member) => !member.self).map((member) => member.name);
   return [
     nearby,
-    "You can also talk to and hear other players in this group no matter where they are in the game.",
+    "You can also talk to and hear other players in this group wherever they are in the game.",
     others.length
-      ? `The following players are in this group with you: ${others.join(", ")}`
+      ? `Also in this group: ${others.join(", ")}.`
       : "No one else has joined this group yet.",
   ];
 }

@@ -44,14 +44,14 @@ test("lists the player's own group even when it isn't one they can join", () => 
 });
 
 test("out of a group, says the player talks with players near them", () => {
-  assert.deepEqual(groupLines(OUT), ["You can talk to and hear other voice chat players that are near you."]);
+  assert.deepEqual(groupLines(OUT), ["You can talk to and hear other voice chat players near you."]);
 });
 
 test("in a group, adds that they talk with the group anywhere, and who else is in it", () => {
   assert.deepEqual(groupLines(IN), [
-    "You can talk to and hear other voice chat players that are near you.",
-    "You can also talk to and hear other players in this group no matter where they are in the game.",
-    "The following players are in this group with you: Zed",
+    "You can talk to and hear other voice chat players near you.",
+    "You can also talk to and hear other players in this group wherever they are in the game.",
+    "Also in this group: Zed.",
   ]);
   assert.equal(groupLines({ ...IN, members: [IN.members[0]] })[2], "No one else has joined this group yet.");
 });
