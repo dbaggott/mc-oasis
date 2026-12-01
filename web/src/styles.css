@@ -960,8 +960,7 @@ code {
 }
 
 .panel-section > p,
-.panel-section > ol,
-.faq-index > ol {
+.panel-section > ol {
   margin: 0 0 12px;
 }
 
