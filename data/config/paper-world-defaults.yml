@@ -2,12 +2,69 @@
 # changes, except where its comment says otherwise.
 #
 # No _version: Paper takes a file without one to be at the current version.
+
 anticheat:
   anti-xray:
     enabled: true
+    engine-mode: 1
+    max-block-height: 256
+    update-radius: 2
+    lava-obscures: true
+    use-permission: false
+    hidden-blocks:
+      # Storage & Spawners
+      - chest
+      - trapped_chest
+      - barrel
+      - shulker_box
+      - furnace
+      - blast_furnace
+      - smoker
+      - hopper
+      - dispenser
+      - dropper
+      - spawner
+      # Overworld Ores
+      - copper_ore
+      - deepslate_copper_ore
+      - coal_ore
+      - deepslate_coal_ore
+      - iron_ore
+      - deepslate_iron_ore
+      - gold_ore
+      - deepslate_gold_ore
+      - redstone_ore
+      - deepslate_redstone_ore
+      - lapis_ore
+      - deepslate_lapis_ore
+      - diamond_ore
+      - deepslate_diamond_ore
+      - emerald_ore
+      - deepslate_emerald_ore
+      - raw_iron_block
+      - raw_copper_block
+      - amethyst_block
+      - budding_amethyst
+      # Nether Ores
+      - ancient_debris
+      - nether_gold_ore
+      - nether_quartz_ore
+      - gilded_blackstone
+    replacement-blocks:
+      - stone
+      - deepslate
+      - tuff
+      - granite
+      - diorite
+      - andesite
+      - netherrack
+      - blackstone
+      - basalt
+
 collisions:
   allow-player-cramming-damage: true
   max-entity-collisions: 2147483647
+
 entities:
   behavior:
     only-merge-items-horizontally: true
@@ -20,7 +77,9 @@ entities:
     duplicate-uuid:
       mode: WARN
     max-arrow-despawn-invulnerability: disabled
+
 hopper:
   cooldown-when-full: false
+
 misc:
   allow-remote-ender-dragon-respawning: true
