@@ -307,8 +307,11 @@ check_settings() {
     rm -r "$results"
     exit "$failed"' _ "$mode" "$(setting_count "$settings")" <<<"$settings" >&2
 }
+
 settings="$(repo_settings data "")" || exit 1
-check_settings "$reference_name" known "$settings" &
+# A list is known by its key; its items are checked by value.
+known_settings="$(sed -E $'s/\\[[0-9]+\\]\t[^\t]*$/\t/' <<<"$settings" | uniq)"
+check_settings "$reference_name" known "$known_settings" &
 known_check=$!
 check_settings "$name" value "$settings" || exit 1
 wait "$known_check" || exit 1
