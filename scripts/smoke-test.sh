@@ -631,12 +631,13 @@ if [[ "$reply" != *"1. ${first_rule}"* ]]; then
 fi
 echo "/rules registered"
 
-# OasisCommands' /commands lists, for RCON, which every requirement lets
-# through, each of the repo's plugins' commands, Graves' /graves and
-# LibertyBans' /mute and /ban by its plain name, and neither a namespaced label
-# nor /commands itself. Which ones a player is shown takes a player.
+# OasisCommands' /commands lists, for RCON, which every requirement and
+# permission lets through, each of the repo's plugins' commands and the others
+# it names, by plain name: plugins' commands, a subcommand (/grim spectate) and
+# one of the server's own (/tp). It lists neither a namespaced label nor
+# /commands itself. Which ones a player is shown takes a player.
 reply="$(rcon commands | sed 's/\x1b\[[0-9;]*m//g')"
-for command in ban egg end graves locatorbar mute rules silence staff technoblade unsilence; do
+for command in ban egg end endersee graves "grim spectate" invsee locatorbar mute rules silence staff technoblade tp unsilence; do
   if [[ "$reply" != *"/${command} - "* ]]; then
     echo "error: /commands didn't list /${command}: '${reply}'" >&2
     exit 1
