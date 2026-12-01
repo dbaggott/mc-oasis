@@ -47,9 +47,6 @@ RUN mkdir /out && sh /build-pack.sh /src /out/oasis.mcpack
 # path, for archive and scripting support, that aren't here and aren't needed.
 FROM eclipse-temurin:25-jdk-alpine@sha256:c7c3d0bdf7f2bbc5a05a6712ed334d198360105634ea9adf76fca94f381b1e3f AS repo-plugins
 COPY build/artifacts/libraries/ /libraries/
-# PacketEvents' API, for OasisGameModeSwitcher, from the PacketEvents jar the
-# server runs, so the two always match.
-COPY build/artifacts/plugins/packetevents.jar /packetevents/
 # Geyser's API, for OasisTechnoblade's Bedrock crown, from the Geyser jar the
 # server runs, so the two always match. Last on the class path, so nothing
 # else Geyser bundles stands in for a library in artifacts.lock.
@@ -58,21 +55,25 @@ COPY build/artifacts/plugins/Geyser-Spigot.jar /geyser/
 # the server runs: OasisVoice uses its internals, which only that build is
 # sure to have. Last on the class path too, for what it bundles.
 COPY build/artifacts/plugins/SimpleVoice-Geyser.jar /svg/
+# PacketEvents' API, for OasisGameModeSwitcher, from the PacketEvents jar the
+# server runs, so the two always match. Last on the class path too, for what it
+# bundles.
+COPY build/artifacts/plugins/packetevents.jar /packetevents/
 COPY plugin-src/ /repo/plugin-src/
 COPY plugins/ /repo/plugins/
 RUN set -e; mkdir /out; cd /repo/plugin-src; for plugin in */; do \
       [ -d "$plugin" ] || continue; \
       plugin="${plugin%/}"; \
       mkdir -p "/classes/${plugin}"; \
-      javac --release 25 -Xlint:all,-classfile,-path -Werror -cp '/libraries/*:/packetevents/*:/geyser/*:/svg/*' \
+      javac --release 25 -Xlint:all,-classfile,-path -Werror -cp '/libraries/*:/geyser/*:/svg/*:/packetevents/*' \
         -d "/classes/${plugin}" $(find "${plugin}/src" -name '*.java'); \
       if [ -d "${plugin}/test" ]; then \
         mkdir -p "/test-classes/${plugin}"; \
-        javac --release 25 -Xlint:all,-classfile,-path -Werror -cp "/classes/${plugin}:/libraries/*:/packetevents/*:/geyser/*:/svg/*" \
+        javac --release 25 -Xlint:all,-classfile,-path -Werror -cp "/classes/${plugin}:/libraries/*:/geyser/*:/svg/*:/packetevents/*" \
           -d "/test-classes/${plugin}" $(find "${plugin}/test" -name '*.java'); \
         for test in $(cd "${plugin}/test" && find . -name '*Test.java'); do \
           test="${test#./}"; \
-          (cd /repo && java -cp "/test-classes/${plugin}:/classes/${plugin}:/libraries/*:/packetevents/*:/geyser/*:/svg/*" \
+          (cd /repo && java -cp "/test-classes/${plugin}:/classes/${plugin}:/libraries/*:/geyser/*:/svg/*:/packetevents/*" \
             "$(echo "${test%.java}" | tr / .)"); \
         done; \
       fi; \

@@ -10,13 +10,11 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEn
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import net.luckperms.api.LuckPerms;
-import net.luckperms.api.event.user.UserDataRecalculateEvent;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerCommandSendEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.geysermc.geyser.api.GeyserApi;
@@ -34,6 +32,11 @@ import org.geysermc.geyser.api.GeyserApi;
  * 2 on its way to a player with the permission. Bedrock players are left out:
  * Geyser makes a player at level 2 a Bedrock operator, and Bedrock has no
  * switcher.
+ *
+ * <p>Who has the permission is checked again whenever the server sends a
+ * player their commands, which reflect the same permissions: at join, after an
+ * op change, and after LuckPerms changes their permissions, groups or
+ * contexts, as its {@code update-client-command-list} setting has it do.
  */
 public final class OasisGameModeSwitcher extends JavaPlugin implements Listener {
 
@@ -48,13 +51,6 @@ public final class OasisGameModeSwitcher extends JavaPlugin implements Listener 
 
     @Override
     public void onEnable() {
-        LuckPerms luckPerms = getServer().getServicesManager().load(LuckPerms.class);
-        if (luckPerms == null) {
-            throw new IllegalStateException("LuckPerms' API isn't registered");
-        }
-        // Subscribed as this plugin, so LuckPerms drops it when the plugin disables.
-        luckPerms.getEventBus().subscribe(this, UserDataRecalculateEvent.class,
-                event -> onRecalculate(event.getUser().getUniqueId()));
         opLevelRaiser = PacketEvents.getAPI().getEventManager()
                 .registerListener(new OpLevelRaiser(), PacketListenerPriority.NORMAL);
         getServer().getPluginManager().registerEvents(this, this);
@@ -69,26 +65,16 @@ public final class OasisGameModeSwitcher extends JavaPlugin implements Listener 
         switchers.clear();
     }
 
-    // The server sends the player's op level before this, while they aren't
-    // yet a switcher, so refresh sends it again.
+    // The server sends the player's op level just before their commands, so a
+    // change to it is sent after.
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onJoin(PlayerJoinEvent event) {
+    public void onCommandsSent(PlayerCommandSendEvent event) {
         refresh(event.getPlayer());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
         switchers.remove(event.getPlayer().getUniqueId());
-    }
-
-    // LuckPerms recalculates off the main thread; the player is checked on it.
-    private void onRecalculate(UUID playerId) {
-        getServer().getScheduler().runTask(this, () -> {
-            Player player = getServer().getPlayer(playerId);
-            if (player != null) {
-                refresh(player);
-            }
-        });
     }
 
     // Tells the client its new level when the player becomes a switcher or
