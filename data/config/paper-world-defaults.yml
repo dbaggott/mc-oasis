@@ -2,7 +2,9 @@
 # changes, except where its comment says otherwise.
 #
 # No _version: Paper takes a file without one to be at the current version.
-
+anticheat:
+  anti-xray:
+    enabled: true
 collisions:
   allow-player-cramming-damage: true
   max-entity-collisions: 2147483647
