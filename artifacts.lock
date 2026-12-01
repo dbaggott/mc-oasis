@@ -59,6 +59,7 @@ plugin  TAB            6.2.1            0b6a21af6fd3b113c05821daaed00ff92234a84c
 plugin  LibertyBans    1.1.4            57303df011ff49747856af4ed818546f19b5dd84b8c627a6666431d0df962634  https://cdn.modrinth.com/data/PgXAUxLZ/versions/7WLjonzv/LibertyBans_Release-1.1.4.jar
 plugin  InvSeePlusPlus 0.31.22          01f3e053a814f76d46513ebf65a38747df11df81c577d12bed108b353d7775f9  https://cdn.modrinth.com/data/bYazc7fd/versions/LmdQx1rG/InvSee%2B%2B.jar
 plugin  Graves         4.9.15           03facaf1f36b8b66b9b584537f9c9acd131316a7da6cd854f18d17a40812e1ed  https://github.com/AvarionMC/graves/releases/download/v4.9.15/Graves-4.9.15.jar
+plugin  packetevents   2.14.0           060087c58ec268eae7dd0eb1f17ac3bea1eaadda1693414141ff64e506091bd7  https://cdn.modrinth.com/data/HYKaKraK/versions/m78nFxYg/packetevents-spigot-2.14.0.jar
 
 datapack  10-tectonic                       3.0.29-datapack   de17001f3aa97568b5868ce009c46a916f3c6b88de5b188ec9731b0f0994df92  https://cdn.modrinth.com/data/lWDHr9jE/versions/pxgiJaJp/tectonic-datapack-3.0.29.zip
 datapack  20-dungeons-and-taverns           6.2.0             8c57492b7c2eb1cc28a89680798a7aa7b966352917ac3dac04e23e97c767da8a  https://cdn.modrinth.com/data/tpehi7ww/versions/oEMI4EMf/Dungeons%20and%20Taverns%20v6.2.0.zip

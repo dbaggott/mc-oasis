@@ -1,0 +1,6 @@
+name: OasisGameModeSwitcher
+version: 1.0.0
+main: com.oasissmp.gamemodeswitcher.OasisGameModeSwitcher
+api-version: '26.3'
+description: Opens the F3+F4 game mode switcher to players who aren't ops but may use /gamemode
+depend: [packetevents, LuckPerms, Geyser-Spigot]

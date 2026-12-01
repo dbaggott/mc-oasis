@@ -107,6 +107,10 @@ OasisTechnoblade compiles against the Geyser jar in `artifacts.lock`, for the en
 crown on its head for Bedrock players, and the smoke test checks Geyser took the property. A Geyser bump that changes
 that API fails the build or the smoke test.
 
+OasisGameModeSwitcher compiles against the PacketEvents jar in `artifacts.lock` too, so a PacketEvents bump that
+changes its API fails the build. PacketEvents reads and writes packets for one set of Minecraft versions, so changing the
+Minecraft version means moving PacketEvents to a release that supports it.
+
 Geyser, Floodgate and the MCXboxBroadcast extension are bumped for you: the Bump Bedrock workflow opens a PR on
 `bump/bedrock` daily when there is a newer build, which merges itself once CI passes. If an extension release
 fails CI, pin its line back by hand in that PR, or the day's Geyser bump is held back with it. The next day's
