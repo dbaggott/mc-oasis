@@ -1,0 +1,5 @@
+name: OasisAnvil
+version: 1.0.0
+main: com.oasissmp.anvil.OasisAnvil
+api-version: '26.3'
+description: Charges 39 levels for any anvil job that would cost 40 or more, instead of refusing it as too expensive
