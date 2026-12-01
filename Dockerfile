@@ -55,21 +55,25 @@ COPY build/artifacts/plugins/Geyser-Spigot.jar /geyser/
 # the server runs: OasisVoice uses its internals, which only that build is
 # sure to have. Last on the class path too, for what it bundles.
 COPY build/artifacts/plugins/SimpleVoice-Geyser.jar /svg/
+# PacketEvents' API, for OasisGameModeSwitcher, from the PacketEvents jar the
+# server runs, so the two always match. Last on the class path too, for what it
+# bundles.
+COPY build/artifacts/plugins/packetevents.jar /packetevents/
 COPY plugin-src/ /repo/plugin-src/
 COPY plugins/ /repo/plugins/
 RUN set -e; mkdir /out; cd /repo/plugin-src; for plugin in */; do \
       [ -d "$plugin" ] || continue; \
       plugin="${plugin%/}"; \
       mkdir -p "/classes/${plugin}"; \
-      javac --release 25 -Xlint:all,-classfile,-path -Werror -cp '/libraries/*:/geyser/*:/svg/*' \
+      javac --release 25 -Xlint:all,-classfile,-path -Werror -cp '/libraries/*:/geyser/*:/svg/*:/packetevents/*' \
         -d "/classes/${plugin}" $(find "${plugin}/src" -name '*.java'); \
       if [ -d "${plugin}/test" ]; then \
         mkdir -p "/test-classes/${plugin}"; \
-        javac --release 25 -Xlint:all,-classfile,-path -Werror -cp "/classes/${plugin}:/libraries/*:/geyser/*:/svg/*" \
+        javac --release 25 -Xlint:all,-classfile,-path -Werror -cp "/classes/${plugin}:/libraries/*:/geyser/*:/svg/*:/packetevents/*" \
           -d "/test-classes/${plugin}" $(find "${plugin}/test" -name '*.java'); \
         for test in $(cd "${plugin}/test" && find . -name '*Test.java'); do \
           test="${test#./}"; \
-          (cd /repo && java -cp "/test-classes/${plugin}:/classes/${plugin}:/libraries/*:/geyser/*:/svg/*" \
+          (cd /repo && java -cp "/test-classes/${plugin}:/classes/${plugin}:/libraries/*:/geyser/*:/svg/*:/packetevents/*" \
             "$(echo "${test%.java}" | tr / .)"); \
         done; \
       fi; \
