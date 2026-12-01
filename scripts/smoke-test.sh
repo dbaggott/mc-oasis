@@ -30,6 +30,7 @@ docker run --detach --name "$name" --env MEMORY=2G \
 # Started alongside, so its start overlaps the main one's. The image copies
 # nothing from a COPY_CONFIG_SRC that doesn't exist. A flat world, since only
 # its configs are read, so generating it takes little CPU from the main start.
+echo "starting server"
 docker run --detach --name "$reference_name" --env MEMORY=2G \
   --env COPY_CONFIG_SRC=/nonexistent --env LEVEL_TYPE=minecraft:flat \
   --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID \
@@ -220,11 +221,21 @@ echo "reference server started"
 # Every setting in a YAML file of nested maps of `key: value` at two-space
 # indents, as a yaml-path and its value, a tab between; fails on anything else.
 yaml_settings() {
-  awk '
+awk '
     /^[[:space:]]*(#|$)/ { next }
+    /^( {2})*- / {
+      depth = (match($0, /[^ ]/) - 1) / 2
+      val = $0; sub(/^ *- */, "", val)
+      idx = list_idx[depth]++
+      path = "$"
+      for (i = 0; i < depth; i++) path = path "[\x27" keys[i] "\x27]"
+      print path "[" idx "]\t" val
+      next
+    }
     !/^( {2})*[A-Za-z0-9_-]+:( .*)?$/ { exit 1 }
     {
       depth = (match($0, /[^ ]/) - 1) / 2
+      delete list_idx[depth + 1]
       key = $0; sub(/^ */, "", key); sub(/:.*/, "", key)
       value = $0; sub(/^[^:]*: */, "", value)
       keys[depth] = key
@@ -296,8 +307,10 @@ check_settings() {
     rm -r "$results"
     exit "$failed"' _ "$mode" "$(setting_count "$settings")" <<<"$settings" >&2
 }
+
 settings="$(repo_settings data "")" || exit 1
-check_settings "$reference_name" known "$settings" &
+known_settings="$(sed -E $'s/\\[[0-9]+\\]\t[^\t]*$/\t/' <<<"$settings" | uniq)"
+check_settings "$reference_name" known "$known_settings" &
 known_check=$!
 check_settings "$name" value "$settings" || exit 1
 wait "$known_check" || exit 1
