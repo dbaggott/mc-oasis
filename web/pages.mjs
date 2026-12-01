@@ -3,6 +3,7 @@
 // missing from this list is missing from the site.
 export const pages = [
   "index.html",
+  "setup/index.html",
   "play/index.html",
   "schedule/index.html",
   "rules/index.html",
