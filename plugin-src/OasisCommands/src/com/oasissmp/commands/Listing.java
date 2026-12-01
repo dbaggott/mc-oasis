@@ -36,8 +36,12 @@ final class Listing {
 
     static final Map<String, Other> OTHERS = Map.of(
             "ban", new Other("LibertyBans", "Bans a player for a specified time"),
+            "esee", new Other("InvSee++", "View and modify a player's ender chest"),
             "graves", new Other("Graves", "Lists your graves and where they are"),
-            "mute", new Other("LibertyBans", "Mutes a player for a specified time"));
+            "grim spectate", new Other("GrimAC", "Changes your game mode to spectator and teleports you to a specified player"),
+            "invsee", new Other("InvSee++", "View and modify a player's inventory"),
+            "mute", new Other("LibertyBans", "Mutes a player for a specified time"),
+            "tp", new Other("Vanilla", "Teleports one player to another player"));
 
     private static final String PREFIX = "Oasis";
 
