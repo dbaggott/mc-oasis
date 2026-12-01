@@ -15,6 +15,9 @@ set -euo pipefail
 # Runs anywhere bash, curl and sha256sum (or macOS shasum) exist, so a build
 # can be reproduced locally exactly as CI does it.
 
+cache_dir="${ARTIFACT_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/files-by-sha256}"
+mkdir -p "$cache_dir"
+
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 lock="${repo_root}/artifacts.lock"
 out="${repo_root}/build/artifacts"
@@ -41,11 +44,48 @@ destination() {
   esac
 }
 
+fetch_verified() {
+  local kind="$1" name="$2" version="$3" sha256="$4" url="$5" dest="$6"
+  local cached="${cache_dir}/${sha256}"
+
+  if [[ -f "$cached" ]] && [[ "$(sha256_of "$cached")" == "$sha256" ]]; then
+    echo "cached  ${kind} ${name} ${version}"
+    cp "$cached" "$dest"
+    chmod 0644 "$dest"
+    return 0
+  fi
+
+  rm -f "$cached"
+  echo "fetching ${kind} ${name} ${version}"
+
+  local tmp_download
+  tmp_download="$(mktemp "${cache_dir}/.tmp.${sha256}.$$.XXXXXX")"
+
+  if ! curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+      --retry 3 --retry-all-errors --output "$tmp_download" "$url"; then
+    rm -f "$tmp_download"
+    return 1
+  fi
+
+  local actual
+  actual="$(sha256_of "$tmp_download")"
+  if [[ "$actual" != "$sha256" ]]; then
+    rm -f "$tmp_download"
+    echo "error: ${name} ${version}: sha256 mismatch" >&2
+    echo "  expected ${sha256}" >&2
+    echo "  got      ${actual}" >&2
+    return 1
+  fi
+
+  mv -f "$tmp_download" "$cached"
+  cp "$cached" "$dest"
+  chmod 0644 "$dest"
+}
+
 # Fetched into a staging directory and moved into place only once every file
 # verifies, so build/artifacts/ is always either a complete verified set or
-# absent: never a partial one a `docker build` would bake in, and never a
-# leftover from an older lock with no line vouching for it.
-rm -rf "$out"
+# never a partial one a `docker build` would bake in, nor a leftover from an
+# older lock with no line vouching for it.
 mkdir -p "${repo_root}/build"
 staging="$(mktemp -d "${repo_root}/build/.artifacts.XXXXXX")"
 trap 'rm -rf "$staging"' EXIT
@@ -81,18 +121,7 @@ while read -r kind name version sha256 url extra || [[ -n "${kind:-}" ]]; do
     exit 1
   fi
 
-  echo "fetching ${kind} ${name} ${version}"
-  curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
-    --retry 3 --retry-all-errors --output "$dest" "$url"
-
-  actual="$(sha256_of "$dest")"
-  if [[ "$actual" != "$sha256" ]]; then
-    rm -f "$dest"
-    echo "error: ${name} ${version}: sha256 mismatch" >&2
-    echo "  expected ${sha256}" >&2
-    echo "  got      ${actual}" >&2
-    exit 1
-  fi
+  fetch_verified "$kind" "$name" "$version" "$sha256" "$url" "$dest"
 done <"$lock"
 
 if ((servers != 1)); then
@@ -100,5 +129,7 @@ if ((servers != 1)); then
   exit 1
 fi
 
+chmod -R u=rwX,go=rX "$staging"
+rm -rf "$out"
 mv "$staging" "$out"
 echo "all artifacts verified"
