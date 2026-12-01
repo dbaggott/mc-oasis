@@ -32,7 +32,7 @@ public final class OasisCommands extends JavaPlugin {
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
                 event.registrar().register(Commands.literal(Listing.NAME)
                         .executes(context -> list(context.getSource(), context.getRootNode()))
-                        .build(), "List the Oasis commands you can use"));
+                        .build(), "List the Oasis commands, and a few others, you can use"));
     }
 
     private int list(CommandSourceStack source, CommandNode<CommandSourceStack> root) {

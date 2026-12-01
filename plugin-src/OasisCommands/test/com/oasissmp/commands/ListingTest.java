@@ -25,7 +25,7 @@ public final class ListingTest {
                 new Listing.Known("end", "end", "OasisEnd", "Whether the End is enabled"),
                 new Listing.Known("end", "end", "OasisEnd", "Listed again"),
                 new Listing.Known("oasisend:end", "oasisend:end", "OasisEnd", "Whether the End is enabled"),
-                new Listing.Known("commands", "commands", "OasisCommands", "List the Oasis commands you can use"),
+                new Listing.Known("commands", "commands", "OasisCommands", "List the Oasis commands, and a few others, you can use"),
                 new Listing.Known("graves", "graves", "Graves", "Graves command"),
                 new Listing.Known("graves:graves", "graves", "Graves", "Graves command"),
                 new Listing.Known("grave", "graves", "Graves", "Graves command"),

@@ -20,8 +20,9 @@ final class Listing {
 
     /**
      * A command the server knows, by the label it's known by, its own name,
-     * the plugin that registered it, or null for one of the server's own, such
-     * as {@code /tp}, and its description.
+     * the plugin that registered it, and its description. The plugin is null
+     * for a command that names none: the server's own, such as {@code /tp} or
+     * {@code /version}, and any a plugin registered without naming itself.
      */
     record Known(String label, String name, String plugin, String description) { }
 
