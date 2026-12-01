@@ -16,8 +16,9 @@ import org.bukkit.command.PluginIdentifiableCommand;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
- * {@code /commands}, for everyone: the Oasis commands its sender can use, each
- * with its description ({@link Listing}). Clicking one types it into chat.
+ * {@code /commands}, for everyone: the Oasis commands, and the few others
+ * players should know about, that its sender can use, each with its
+ * description ({@link Listing}). Clicking one types it into chat.
  *
  * <p>Whether a sender can use a command is asked of the command's node in the
  * dispatcher that ran {@code /commands}, which applies the requirement its
@@ -36,18 +37,26 @@ public final class OasisCommands extends JavaPlugin {
 
     private int list(CommandSourceStack source, CommandNode<CommandSourceStack> root) {
         List<Listing.Known> known = getServer().getCommandMap().getKnownCommands().entrySet().stream()
-                .filter(entry -> entry.getValue() instanceof PluginIdentifiableCommand)
                 .map(entry -> new Listing.Known(entry.getKey(), entry.getValue().getName(),
-                        ((PluginIdentifiableCommand) entry.getValue()).getPlugin().getName(),
+                        entry.getValue() instanceof PluginIdentifiableCommand command
+                                ? command.getPlugin().getName() : null,
                         entry.getValue().getDescription()))
                 .toList();
-        List<Listing.Entry> entries = Listing.select(known, name -> {
-            CommandNode<CommandSourceStack> node = root.getChild(name);
-            return node != null && node.canUse(source);
+        List<Listing.Entry> entries = Listing.select(known, new Listing.Sender() {
+            @Override
+            public boolean canUse(String name) {
+                CommandNode<CommandSourceStack> node = root.getChild(name);
+                return node != null && node.canUse(source);
+            }
+
+            @Override
+            public boolean hasPermission(String permission) {
+                return source.getSender().hasPermission(permission);
+            }
         });
         TextComponent.Builder message = Component.text().append(Component.text("Available Commands:", NamedTextColor.DARK_GRAY));
         for (Listing.Entry entry : entries) {
-            String command = "/" + entry.name();
+            String command = "/" + entry.command();
             message.appendNewline()
                     .append(Component.text(command, NamedTextColor.GOLD)
                             .clickEvent(ClickEvent.suggestCommand(command + " "))
