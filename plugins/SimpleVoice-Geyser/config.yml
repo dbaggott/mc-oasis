@@ -31,7 +31,7 @@ client:
     # Default: provided below
     # The text svg sends when a player joins
     text:
-      - "No voice chat mod? Talk from your browser at https://voice.oasis-smp.com"
+      - "§7No voice chat mod? Talk from your browser at §b§nhttps://oasis-smp.com"
 
 
   allowedTypes:
