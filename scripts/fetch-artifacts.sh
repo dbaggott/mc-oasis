@@ -51,7 +51,6 @@ fetch_verified() {
   if [[ -f "$cached" ]] && [[ "$(sha256_of "$cached")" == "$sha256" ]]; then
     echo "cached  ${kind} ${name} ${version}"
     cp "$cached" "$dest"
-    chmod 0644 "$dest"
     return 0
   fi
 
@@ -79,16 +78,16 @@ fetch_verified() {
 
   mv -f "$tmp_download" "$cached"
   cp "$cached" "$dest"
-  chmod 0644 "$dest"
 }
 
 # Fetched into a staging directory and moved into place only once every file
 # verifies, so build/artifacts/ is always either a complete verified set or
-# never a partial one a `docker build` would bake in, nor a leftover from an
-# older lock with no line vouching for it.
+# absent: never a partial one a `docker build` would bake in, and never a
+# leftover from an older lock with no line vouching for it.
+rm -rf "$out"
 mkdir -p "${repo_root}/build"
 staging="$(mktemp -d "${repo_root}/build/.artifacts.XXXXXX")"
-trap 'rm -rf "$staging"' EXIT
+trap 'rm -rf "$staging" "${cache_dir}/.tmp."*".$$."*' EXIT
 mkdir -p "${staging}/plugins/Geyser-Spigot/extensions" "${staging}/datapacks" "${staging}/libraries" "${staging}/voice-page"
 
 servers=0

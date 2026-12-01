@@ -1,5 +1,4 @@
-# Paper settings for every world: each puts back vanilla behavior Paper
-# changes, except where its comment says otherwise.
+# Paper settings for every world:
 #
 # No _version: Paper takes a file without one to be at the current version.
 
@@ -15,6 +14,7 @@ anticheat:
       # Storage & Spawners
       - chest
       - trapped_chest
+      - ender_chest
       - barrel
       - shulker_box
       - furnace
@@ -24,6 +24,10 @@ anticheat:
       - dispenser
       - dropper
       - spawner
+      # Dungeons, Portals & Clay
+      - mossy_cobblestone
+      - obsidian
+      - clay
       # Overworld Ores
       - copper_ore
       - deepslate_copper_ore
