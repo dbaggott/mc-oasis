@@ -110,6 +110,7 @@ test("the logo is built, and the home page shows the logo large", () => {
 // Which link each page's bar marks as the current page; none for the 404.
 const CURRENT = {
   "index.html": "/",
+  "setup/index.html": "/setup/",
   "play/index.html": "/play/",
   "schedule/index.html": "/schedule/",
   "rules/index.html": "/rules/",

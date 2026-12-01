@@ -5,6 +5,7 @@ import { logoImg } from "./logo.mjs";
 // Either side of the logo, in order.
 const LEFT = [
   { href: "/", label: "Home" },
+  { href: "/setup/", label: "Setup" },
   { href: "/play/", label: "Play" },
   { href: "/schedule/", label: "Schedule" },
 ];
