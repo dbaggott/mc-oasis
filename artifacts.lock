@@ -60,6 +60,8 @@ plugin  LibertyBans    1.1.4            57303df011ff49747856af4ed818546f19b5dd84
 plugin  InvSeePlusPlus 0.31.22          01f3e053a814f76d46513ebf65a38747df11df81c577d12bed108b353d7775f9  https://cdn.modrinth.com/data/bYazc7fd/versions/LmdQx1rG/InvSee%2B%2B.jar
 plugin  Graves         4.9.15           03facaf1f36b8b66b9b584537f9c9acd131316a7da6cd854f18d17a40812e1ed  https://github.com/AvarionMC/graves/releases/download/v4.9.15/Graves-4.9.15.jar
 plugin  packetevents   2.14.0           060087c58ec268eae7dd0eb1f17ac3bea1eaadda1693414141ff64e506091bd7  https://cdn.modrinth.com/data/HYKaKraK/versions/m78nFxYg/packetevents-spigot-2.14.0.jar
+plugin  prism          4.5              d0d205ba092e7af10fbf3957dd7df71c28e496d2fe75082da7e4197045f2aa43  https://cdn.modrinth.com/data/oLV8Vvxy/versions/K6DsX6Ko/prism-paper-v4.5.jar
+plugin  NBTAPI         2.16.1           c571502e768640c7cff10c49b3eef904ccf3fd95bd81803913abfe43cfc09746  https://cdn.modrinth.com/data/nfGCP9fk/versions/h7feK39u/item-nbt-api-plugin-2.16.1.jar
 
 datapack  10-tectonic                       3.0.29-datapack   de17001f3aa97568b5868ce009c46a916f3c6b88de5b188ec9731b0f0994df92  https://cdn.modrinth.com/data/lWDHr9jE/versions/pxgiJaJp/tectonic-datapack-3.0.29.zip
 datapack  20-dungeons-and-taverns           6.2.0             8c57492b7c2eb1cc28a89680798a7aa7b966352917ac3dac04e23e97c767da8a  https://cdn.modrinth.com/data/tpehi7ww/versions/oEMI4EMf/Dungeons%20and%20Taverns%20v6.2.0.zip

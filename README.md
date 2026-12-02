@@ -44,6 +44,7 @@ scripts/
   patch-simplevoice-geyser.py  run by the Docker build: has SimpleVoice-Geyser's /svg pswd warn and ask to confirm only for a typed password
   restore-dnt-enchant-tags.py  run by the Docker build: puts back in datapacks/42-dnt-enchant-tags/ the vanilla enchantments DnT has added to tags the enchant disabler replaces
   smoke-test.sh          starts a built image on a throwaway world; checks every plugin and datapack loads and every config setting applies
+  hocon-settings-match.py  run by the smoke test: checks each setting in plugins/prism/prism.conf holds in the file Prism runs with
   bump-bedrock.sh        moves the Geyser, Floodgate and MCXboxBroadcast lines in artifacts.lock to their newest builds at least 48 hours old
   build-pack.sh          zips a resource pack so the same files always give the same bytes
   java-pack.sh           builds resourcepack/, with Dungeons and Taverns' assets added, as oasis-pack-<sha1>.zip and prints the SHA-1
@@ -110,6 +111,8 @@ that API fails the build or the smoke test.
 OasisGameModeSwitcher compiles against the PacketEvents jar in `artifacts.lock` too, so a PacketEvents bump that
 changes its API fails the build. PacketEvents reads and writes packets for one set of Minecraft versions, so changing the
 Minecraft version means moving PacketEvents to a release that supports it.
+
+Prism won't enable without NBTAPI, which reads and writes NBT for one set of Minecraft versions too, so changing the Minecraft version means moving NBTAPI to a release that supports it as well as Prism.
 
 Geyser, Floodgate and the MCXboxBroadcast extension are bumped for you: the Bump Bedrock workflow opens a PR on
 `bump/bedrock` daily when there is a newer build, which merges itself once CI passes. If an extension release
