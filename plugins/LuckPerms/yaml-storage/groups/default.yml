@@ -12,6 +12,8 @@
 # declare, for a player to join a voice group without the mod: from the voice
 # page, by /svg jgroup, or by its Bedrock form. OasisVoice still decides which
 # groups each player can join.
+#
+# Prism alerts on everyone, ops included: it exempts ops by default.
 name: default
 permissions:
 - bukkit.command.plugins:
@@ -27,6 +29,8 @@ permissions:
 - clickvillagers.hopper:
     value: false
 - clickvillagers.partner:
+    value: false
+- prism.alerts.bypass:
     value: false
 - voicechat.groups
 - voicechat.listen

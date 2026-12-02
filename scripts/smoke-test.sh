@@ -356,6 +356,22 @@ if grep --quiet --fixed-strings '[Graves] Warning: Outdated config detected' <<<
 fi
 echo "$(setting_count "$settings") Graves settings in place"
 
+# The repo's NBTAPI settings, read back from the file it's running with.
+settings="$(repo_settings plugins/NBTAPI plugins/NBTAPI/)" || exit 1
+check_settings "$name" value "$settings" || exit 1
+echo "$(setting_count "$settings") NBTAPI settings in place"
+
+# The repo's Prism settings, read back from the file Prism rewrote on loading
+# it. Prism keeps the keys it knows and drops any other, so a mistyped key
+# shows as its default, or as missing.
+if ! docker exec --interactive --user 1000 "$name" \
+  python3 - /plugins/prism/prism.conf /data/plugins/prism/prism.conf \
+  <"${repo_root}/scripts/hocon-settings-match.py"; then
+  echo "error: Prism isn't running with the repo's plugins/prism/prism.conf" >&2
+  exit 1
+fi
+echo "Prism settings in place"
+
 # The Geyser extensions in artifacts.lock started, each by the lines its own
 # code logs: Geyser reports an extension enabled before the extension's own
 # start, which can still fail. They start after the server's "Done (", past the

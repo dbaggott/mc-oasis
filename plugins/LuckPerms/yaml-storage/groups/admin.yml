@@ -5,7 +5,8 @@
 # InvSee++ logs what each one takes and gives to its own log file. Joins the
 # Staff VC voice group. Silences chat and voice chat with /silence, and keeps
 # talking while it's silenced. Sees Prism's ore and grief alerts, looks up
-# who changed what with /prism, and rolls back and restores.
+# who changed what with /prism, rolls back and restores, and takes logged
+# items into their own inventory with /prism vault.
 name: admin
 permissions:
 - grim.alerts

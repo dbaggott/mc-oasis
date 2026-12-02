@@ -44,6 +44,7 @@ scripts/
   patch-simplevoice-geyser.py  run by the Docker build: has SimpleVoice-Geyser's /svg pswd warn and ask to confirm only for a typed password
   restore-dnt-enchant-tags.py  run by the Docker build: puts back in datapacks/42-dnt-enchant-tags/ the vanilla enchantments DnT has added to tags the enchant disabler replaces
   smoke-test.sh          starts a built image on a throwaway world; checks every plugin and datapack loads and every config setting applies
+  hocon-settings-match.py  run by the smoke test: checks each setting in plugins/prism/prism.conf holds in the file Prism runs with
   bump-bedrock.sh        moves the Geyser, Floodgate and MCXboxBroadcast lines in artifacts.lock to their newest builds at least 48 hours old
   build-pack.sh          zips a resource pack so the same files always give the same bytes
   java-pack.sh           builds resourcepack/, with Dungeons and Taverns' assets added, as oasis-pack-<sha1>.zip and prints the SHA-1
