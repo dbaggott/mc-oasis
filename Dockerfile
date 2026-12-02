@@ -336,6 +336,9 @@ COPY --from=grim /out/ /plugins/
 # console player who stops playing for a while stays on its friend list. Its
 # Xbox sign-in, cache.json beside it, is never in the image and stays on the
 # world volume.
+# prism's alert on every ore it does by default but iron and copper, and purge
+# what it logged more than 12 weeks ago. Its log, prism.db, and the libraries
+# it downloads on its first start stay on the world volume.
 COPY plugins/ /plugins/
 COPY --from=voice-page /out/ /plugins/SimpleVoice-Geyser/web/
 COPY data/ /config/

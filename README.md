@@ -111,6 +111,8 @@ OasisGameModeSwitcher compiles against the PacketEvents jar in `artifacts.lock` 
 changes its API fails the build. PacketEvents reads and writes packets for one set of Minecraft versions, so changing the
 Minecraft version means moving PacketEvents to a release that supports it.
 
+Prism won't enable without NBTAPI, which reads and writes NBT for one set of Minecraft versions too, so changing the Minecraft version means moving NBTAPI to a release that supports it as well as Prism.
+
 Geyser, Floodgate and the MCXboxBroadcast extension are bumped for you: the Bump Bedrock workflow opens a PR on
 `bump/bedrock` daily when there is a newer build, which merges itself once CI passes. If an extension release
 fails CI, pin its line back by hand in that PR, or the day's Geyser bump is held back with it. The next day's

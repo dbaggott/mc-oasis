@@ -4,7 +4,8 @@
 # ender chest, online or not, with /invsee and /endersee, owners' included;
 # InvSee++ logs what each one takes and gives to its own log file. Joins the
 # Staff VC voice group. Silences chat and voice chat with /silence, and keeps
-# talking while it's silenced.
+# talking while it's silenced. Sees Prism's ore and grief alerts, looks up
+# who changed what with /prism, and rolls back and restores.
 name: admin
 permissions:
 - grim.alerts
@@ -51,6 +52,13 @@ permissions:
 - oasisfilter.notify
 - oasissilence.silence
 - oasisvoice.admin-group
+- prism.alerts.receive
+- prism.drain
+- prism.extinguish
+- prism.help
+- prism.lookup
+- prism.modify
+- prism.wand
 - weight.9
 parents:
 - helper
