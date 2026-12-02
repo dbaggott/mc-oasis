@@ -3,15 +3,54 @@
 # No _version: Paper takes a file without one to be at the current version.
 
 anticheat:
+  # Engine mode 3 sends fake blocks from hidden-blocks in place of every
+  # enclosed hidden or replacement block, one fake block per chunk layer, so
+  # an x-ray client sees ore and structure blocks everywhere. It is mode 2
+  # with chunk data that compresses better. The lists cover every dimension,
+  # so an x-ray client can see nether fakes in the overworld and the reverse.
   anti-xray:
     enabled: true
-    engine-mode: 1
+    engine-mode: 3
     max-block-height: 256
     update-radius: 2
-    lava-obscures: true
+    # Only helps where the replacement looks like stone, which mode 3's ores
+    # don't.
+    lava-obscures: false
     use-permission: false
+    # The fake blocks, real ones included. Without air, ore exposed to a cave
+    # stays visible: Paper warns air here can drop players' frame rates. No
+    # block entities, which can't be faked, and no light sources.
     hidden-blocks:
-      # Storage & Spawners
+      # Overworld ores
+      - copper_ore
+      - deepslate_copper_ore
+      - raw_copper_block
+      - iron_ore
+      - deepslate_iron_ore
+      - raw_iron_block
+      - gold_ore
+      - deepslate_gold_ore
+      - redstone_ore
+      - deepslate_redstone_ore
+      - lapis_ore
+      - deepslate_lapis_ore
+      - diamond_ore
+      - deepslate_diamond_ore
+      # Dungeons, portals and clay
+      - mossy_cobblestone
+      - obsidian
+      - clay
+      # Nether ores and structures
+      - ancient_debris
+      - nether_gold_ore
+      - nether_quartz_ore
+      - gilded_blackstone
+      - bone_block
+      - nether_bricks
+      - polished_blackstone_bricks
+    # Hidden too, but never sent as a fake.
+    replacement-blocks:
+      # Storage and spawners
       - chest
       - trapped_chest
       - ender_chest
@@ -24,46 +63,30 @@ anticheat:
       - dispenser
       - dropper
       - spawner
-      # Dungeons, Portals & Clay
-      - mossy_cobblestone
-      - obsidian
-      - clay
-      # Overworld Ores
-      - copper_ore
-      - deepslate_copper_ore
-      - coal_ore
-      - deepslate_coal_ore
-      - iron_ore
-      - deepslate_iron_ore
-      - gold_ore
-      - deepslate_gold_ore
-      - redstone_ore
-      - deepslate_redstone_ore
-      - lapis_ore
-      - deepslate_lapis_ore
-      - diamond_ore
-      - deepslate_diamond_ore
-      - emerald_ore
-      - deepslate_emerald_ore
-      - raw_iron_block
-      - raw_copper_block
-      - amethyst_block
-      - budding_amethyst
-      # Nether Ores
-      - ancient_debris
-      - nether_gold_ore
-      - nether_quartz_ore
-      - gilded_blackstone
-    replacement-blocks:
+      # Overworld
       - stone
       - deepslate
       - tuff
       - granite
       - diorite
       - andesite
+      - calcite
+      - smooth_basalt
+      - dirt
+      - gravel
+      - oak_planks
+      - coal_ore
+      - deepslate_coal_ore
+      - emerald_ore
+      - deepslate_emerald_ore
+      - amethyst_block
+      - budding_amethyst
+      # Nether
       - netherrack
       - blackstone
       - basalt
+      - soul_sand
+      - soul_soil
 
 collisions:
   allow-player-cramming-damage: true
