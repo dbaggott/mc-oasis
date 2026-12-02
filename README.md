@@ -22,6 +22,13 @@ applies only when a world is first generated. `plugins/OasisSpawn/spawn.seed-sha
 new seed needs spawn captured again in a world on it, with its hash, or OasisSpawn leaves the new world's
 spawn alone.
 
+Players can still crack the seed from where structures are, so ore features don't follow it:
+`scripts/seed-ores.sh` gives each one a random seed of its own when a world is first generated, kept in the
+world's folder as `ore-seeds.yml` and never published. Terrain, structures and everything else still follow the
+world seed, so a world on the same seed looks the same apart from its ores. That includes large copper and iron
+ore veins, which are part of the terrain, should the worldgen datapacks ever generate them. A world generated before the script existed keeps
+its vanilla ores.
+
 ## Layout
 
 ```
@@ -42,6 +49,7 @@ scripts/
   fetch-artifacts.sh     downloads everything in artifacts.lock and verifies each sha256
   patch-worldguard.py    run by the Docker build: sets the repeat delay on WorldGuard's region messages to 1.5 s
   patch-simplevoice-geyser.py  run by the Docker build: has SimpleVoice-Geyser's /svg pswd warn and ask to confirm only for a typed password
+  seed-ores.sh           run before every start: gives a new world's ores random seeds of their own (see "The world seed")
   restore-dnt-enchant-tags.py  run by the Docker build: puts back in datapacks/42-dnt-enchant-tags/ the vanilla enchantments DnT has added to tags the enchant disabler replaces
   smoke-test.sh          starts a built image on a throwaway world; checks every plugin and datapack loads and every config setting applies
   hocon-settings-match.py  run by the smoke test: checks each setting in plugins/prism/prism.conf holds in the file Prism runs with
