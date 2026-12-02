@@ -22,10 +22,11 @@ applies only when a world is first generated. `plugins/OasisSpawn/spawn.seed-sha
 new seed needs spawn captured again in a world on it, with its hash, or OasisSpawn leaves the new world's
 spawn alone.
 
-Players can still crack the seed from where structures are, so ores don't follow it: `scripts/seed-ores.sh`
-gives each ore feature a random seed of its own when a world is first generated, kept in the world's folder as
-`ore-seeds.yml` and never published. Terrain, structures and everything else still follow the world seed, so
-a world on the same seed looks the same apart from its ores. A world generated before the script existed keeps
+Players can still crack the seed from where structures are, so ore features don't follow it:
+`scripts/seed-ores.sh` gives each one a random seed of its own when a world is first generated, kept in the
+world's folder as `ore-seeds.yml` and never published. Terrain, structures and everything else still follow the
+world seed, so a world on the same seed looks the same apart from its ores. That includes large copper and iron
+ore veins, which are part of the terrain, should the worldgen datapacks ever generate them. A world generated before the script existed keeps
 its vanilla ores.
 
 ## Layout
