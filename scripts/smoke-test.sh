@@ -114,6 +114,30 @@ if ! grep --quiet --fixed-strings "[OasisSpawn] Not pasting spawn: the world's s
 fi
 echo "OasisSpawn skipped the throwaway world's spawn"
 
+# scripts/seed-ores.sh gave the new world's ores seeds of their own, which the
+# server loaded: the Paper world defaults it saved hold exactly the ore
+# features the script names, each with the seed kept in the world's folder.
+ore_seeds_file=/data/world/ore-seeds.yml
+# Every `minecraft:<feature>: <seed>` line under feature-seeds in a file.
+feature_seed_lines() {
+  docker exec --user 1000 "$name" cat "$1" \
+    | sed -n '/^feature-seeds:$/,/^[^ ]/p' \
+    | grep --extended-regexp '^    minecraft:[a-z0-9_/]+: -?[0-9]+$' | sed 's/^ *//' | LC_ALL=C sort || true
+}
+expected_ore_features="$(sed -n '/^ore_features=($/,/^)$/p' "${repo_root}/scripts/seed-ores.sh" \
+  | sed '1d;$d' | tr ' ' '\n' | sed '/^$/d;s/^/minecraft:/' | LC_ALL=C sort)"
+initial_ore_seeds="$(feature_seed_lines "$ore_seeds_file")"
+if [[ -z "$expected_ore_features" || "$(cut -d: -f1-2 <<<"$initial_ore_seeds")" != "$expected_ore_features" ]]; then
+  diff <(echo "$expected_ore_features") <(cut -d: -f1-2 <<<"$initial_ore_seeds") || true
+  echo "error: ${ore_seeds_file} doesn't seed exactly the ore features scripts/seed-ores.sh names" >&2
+  exit 1
+fi
+if [[ "$(feature_seed_lines /data/config/paper-world-defaults.yml)" != "$initial_ore_seeds" ]]; then
+  echo "error: the Paper world defaults the server saved don't hold the seeds in ${ore_seeds_file}" >&2
+  exit 1
+fi
+echo "the new world's ores have seeds of their own"
+
 # Geyser takes Bedrock players over NetherNet, with its own signaling on the
 # Bedrock port, from the Dockerfile's -DgeyserTransport rather than its config:
 # checked again below after a restart with `raknet` in the config. Geyser logs
@@ -1196,6 +1220,11 @@ if ! docker exec --user 1000 "$name" grep --quiet --line-regexp 'RUMOR_INTERVAL 
   exit 1
 fi
 echo "Technoblade's record and its settings survive a restart"
+if [[ "$(feature_seed_lines "$ore_seeds_file")" != "$initial_ore_seeds" ]]; then
+  echo "error: the ore seeds in ${ore_seeds_file} changed across a restart" >&2
+  exit 1
+fi
+echo "the ore seeds survive a restart"
 
 # Geyser is still on NetherNet with `raknet` in its config, which it left as is.
 check_geyser_nethernet "$restarted_at" || exit 1

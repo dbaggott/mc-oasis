@@ -291,6 +291,9 @@ scoreboard players set intro_msg bac_settings 0"
 
 COPY build/artifacts/server.jar /opt/server.jar
 COPY --from=hook-dupe-agent /hook-dupe-agent.jar /opt/hook-dupe-agent.jar
+# Run after the configs are copied in, just before the server starts.
+COPY scripts/seed-ores.sh /opt/seed-ores.sh
+ENV PRE_START_SCRIPT=/opt/seed-ores.sh
 COPY build/artifacts/plugins/ /plugins/
 # The repo's own plugins, built in the repo-plugins stage.
 COPY --from=repo-plugins /out/ /plugins/
