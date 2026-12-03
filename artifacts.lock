@@ -39,7 +39,7 @@
 #
 # Changing a line is a version bump: update version, sha256 and url together.
 
-server  paper          26.3-270      23a8affe49e26addf19750811901b231af6276eecd0d62de6c665878a2610cb3  https://fill-data.papermc.io/v1/objects/23a8affe49e26addf19750811901b231af6276eecd0d62de6c665878a2610cb3/paper-26.3-270.jar
+server  paper          26.3-273      2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364  https://fill-data.papermc.io/v1/objects/2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364/paper-26.3-273.jar
 
 plugin  Geyser-Spigot  2.12.1-1316   a11e4cc14effc45b07a3cd77337ec4fb9392a82535e1603418dcef474441f468  https://download.geysermc.org/v2/projects/geyser/versions/2.12.1/builds/1316/downloads/spigot
 plugin  floodgate      2.2.5-141     21570aff9ce17d6983928e8552777760e1ede5050026b04c686b0ae112e6fd7e  https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/141/downloads/spigot
@@ -77,10 +77,10 @@ datapack  30-dnt-swamp-hut-overhaul         3                 d7c52fbe7d20852ae5
 datapack  30-dnt-woodland-mansion-overhaul  2.2.1             57d2b69e30ecb45ac25d6cdcebb1100ec0387707ab6c76efa433fba27eb91308  https://cdn.modrinth.com/data/3GfxWFCy/versions/RlEVYM4i/DnT%20Woodland%20Mansion%20Overhaul%202.2.1.zip
 datapack  40-dnt-enchant-disabler           5.0               a7395ee0325a0286f985403af61f7e9a1da62fae0f72894441899231316ccca1  https://cdn.modrinth.com/data/jr7t09l6/versions/I1LiTjeh/Enchant%20Disabler%20for%20DnT%206.0.zip
 datapack  50-bacap                          1.21.1            ce391fe46846d7fb357b7fbdd42387d260ae1a9516c601d1ba9ab09c584971d7  https://cdn.modrinth.com/data/VoVJ47kN/versions/YPEkY5bZ/BlazeandCave%27s%20Advancements%20Pack%201.21.1.zip
-datapack  51-bacaped                        3.0.2             db6a2f29f1d28d335788e71770f93737cd1cf182e294c7c3df5948ea794879c0  https://cdn.modrinth.com/data/Qx9yFN48/versions/OT7w0Bcr/Enhanced%20Discoveries%203.0.2.zip
+datapack  51-bacaped                        3.0.4             9bbb9beb97184abe09270989634f64496cfd3902987bb0ac1ca7646a02862e85  https://cdn.modrinth.com/data/Qx9yFN48/versions/U5RAJ320/Enhanced%20Discoveries%203.0.4.zip
 datapack  60-players-drop-heads             1.1.0             4899f5a04760c5787e5e9d944518d25100794de6ac8ec6c2f3e15e02a6d2770f  https://cdn.modrinth.com/data/NU7qMnLN/versions/twuiZTiF/players-drop-heads-1.1.0-mc26.3.zip
 
-library  paper-api                        26.3.build.270-stable  a3a3391be7e91dac0e20d7b7e581e4f23082040c01d516811305a38cecc7655a  https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/26.3.build.270-stable/paper-api-26.3.build.270-stable.jar
+library  paper-api                        26.3.build.273-stable  11906d2b9252f426c55c95fde27f8b799dd603104e36eca4b2f2162673d9a227  https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/26.3.build.273-stable/paper-api-26.3.build.273-stable.jar
 library  brigadier                        1.3.11                 9d09cf4819de83dfcd38bcb212d5f2227131791cef3abbfca3321d6fb2b9a64d  https://libraries.minecraft.net/com/mojang/brigadier/1.3.11/brigadier-1.3.11.jar
 library  adventure-api                    5.2.0                  7e52fe7190be3e87b3b3f71712cfa12315fcd27109f302a7b440c12f01fae827  https://repo1.maven.org/maven2/net/kyori/adventure-api/5.2.0/adventure-api-5.2.0.jar
 library  adventure-key                    5.2.0                  0184d173200e2eef8fbc791f622d1d58fd459f8930c616b5a4fe79e83eda6c55  https://repo1.maven.org/maven2/net/kyori/adventure-key/5.2.0/adventure-key-5.2.0.jar
