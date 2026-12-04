@@ -149,22 +149,24 @@ kill "$logs_follower" 2>/dev/null || true
 logs_follower=""
 
 # By UUID, which LuckPerms takes for a player who has never joined; a name it
-# knows only once they have. Through the console rather than RCON: LuckPerms
-# answers asynchronously, after an RCON reply has gone, and the console's answer
-# lands in the log, coloured.
+# knows only once they have, and from then on names them by it in its answer.
+# Through the console rather than RCON: LuckPerms answers asynchronously, after
+# an RCON reply has gone, and the console's answer lands in the log, coloured.
 for membership in "${memberships[@]+"${memberships[@]}"}"; do
   player="${membership#*=}"
   group="${membership%%=*}"
-  uuid="$(curl --silent --fail "https://api.mojang.com/users/profiles/minecraft/${player}" \
-    | python3 -I -c 'import json, sys, uuid; print(uuid.UUID(json.load(sys.stdin)["id"]))')" || {
+  profile="$(curl --silent --fail "https://api.mojang.com/users/profiles/minecraft/${player}" \
+    | python3 -I -c 'import json, sys, uuid; p = json.load(sys.stdin); print(uuid.UUID(p["id"]), p["name"])')" || {
     echo "error: Mojang has no Java account named ${player}" >&2
     exit 1
   }
+  read -r uuid account_name <<<"$profile"
   log_lines="$(docker logs "$name" 2>&1 | wc -l)"
   docker exec --user 1000 "$name" mc-send-to-console lp user "$uuid" parent add "$group"
   answer_deadline=$((SECONDS + 30))
   until docker logs "$name" 2>&1 | tail -n "+$((log_lines + 1))" | sed $'s/\e\\[[0-9;]*m//g' \
-    | grep --extended-regexp "${uuid} (now|already) inherits (permissions )?from ${group} " >/dev/null; do
+    | grep --ignore-case --extended-regexp "\] (${uuid}|${account_name}) (now|already) inherits (permissions )?from ${group} " \
+      >/dev/null; do
     if ((SECONDS >= answer_deadline)); then
       echo "error: LuckPerms didn't put ${player} in ${group}; see the server log" >&2
       exit 1
