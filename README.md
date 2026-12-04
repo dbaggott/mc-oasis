@@ -83,8 +83,9 @@ scripts/run-local.sh --seed <seed> --op <you> --group owner=<you>
 ```
 
 Production's seed (see "The world seed") gives a world with its terrain, structures and spawn, but ores of its own;
-without `--seed` a new world gets a random seed. The world is kept on the `mc-oasis-local` volume (`--volume` names another), and the seed applies only when that
-volume's world is first generated. The script ends on the server console. Its options are listed at the top of the script.
+without `--seed` a new world gets a random seed. The world is kept on the `mc-oasis-local` volume (`--volume` names
+another), and the seed applies only when that volume's world is first generated. The script ends on the server
+console, and stops the server and the pack when it exits; its options are listed at the top of the script.
 
 Bedrock players reach a local server only once Geyser advertises an address they can get to: inside Docker it offers
 the container's own. After the first start, set `advertise-addresses` under `bedrock.signaling` in
