@@ -51,6 +51,7 @@ scripts/
   patch-simplevoice-geyser.py  run by the Docker build: has SimpleVoice-Geyser's /svg pswd warn and ask to confirm only for a typed password
   seed-ores.sh           run before every start: gives a new world's ores random seeds of their own (see "The world seed")
   restore-dnt-enchant-tags.py  run by the Docker build: puts back in datapacks/42-dnt-enchant-tags/ the vanilla enchantments DnT has added to tags the enchant disabler replaces
+  run-local.sh           builds the image and runs it as a test server on the local network: no allowlist, the given ops and LuckPerms groups
   smoke-test.sh          starts a built image on a throwaway world; checks every plugin and datapack loads and every config setting applies
   hocon-settings-match.py  run by the smoke test: checks each setting in plugins/prism/prism.conf holds in the file Prism runs with
   bump-bedrock.sh        moves the Geyser, Floodgate and MCXboxBroadcast lines in artifacts.lock to their newest builds at least 48 hours old
@@ -74,23 +75,21 @@ scripts/smoke-test.sh mc-oasis:local
 ```
 
 The image names the resource pack's URL on the website, which a local server can't serve until the pack is deployed
-there. To play on a local server with the pack, serve the pack yourself and point the server at it:
+there. To play on a local server, `scripts/run-local.sh` builds the image, serves the pack from this machine and starts
+the server for anyone on the local network, with no allowlist:
 
 ```bash
-python3 -m http.server --directory build/resourcepack 8000 &
-docker run --rm -it -p 25565:25565 -p 19132:19132/udp -p 19132:19132/tcp -p 24454:24454/udp -p 8080:8080 \
-  -v mc-oasis-local:/data \
-  -e WHITELIST=<you> -e OPS=<you> \
-  -e RESOURCE_PACK="http://localhost:8000/oasis-pack-$(scripts/java-pack.sh build/resourcepack).zip" mc-oasis:local
+scripts/run-local.sh --seed <seed> --op <you> --group owner=<you>
 ```
 
-The client fetches the pack, so `localhost` is the machine the game runs on. Use the machine's LAN address instead
-for a client on another device.
+Production's seed (see "The world seed") gives a world with its terrain, structures and spawn, but ores of its own;
+without `--seed` a new world gets a random seed. The world is kept on the `mc-oasis-local` volume (`--volume` names another), and the seed applies only when that
+volume's world is first generated. The script ends on the server console. Its options are listed at the top of the script.
 
 Bedrock players reach a local server only once Geyser advertises an address they can get to: inside Docker it offers
 the container's own. After the first start, set `advertise-addresses` under `bedrock.signaling` in
 `plugins/Geyser-Spigot/config.yml` on the volume to `["<this machine's LAN address>"]`, and start it again. The
-server's 6 GB heap may not fit Docker's memory on a laptop; `-e MEMORY=2G` shrinks it.
+script gives the server a 4 GB heap, against production's 6 GB; `--memory` sets another size.
 
 The smoke test needs Docker and `jq`.
 
