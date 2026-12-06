@@ -17,6 +17,7 @@ import org.bukkit.ChunkSnapshot;
 import org.bukkit.Keyed;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Server;
 import org.bukkit.World;
 import org.bukkit.block.BlockState;
@@ -35,11 +36,14 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataType;
 
 /**
  * Finds dragon eggs in what the server has loaded: placed as a block, in a
  * container block, in or held by an entity, dropped or falling, or with a
- * player, and in any shulker box or bundle inside those, however deep.
+ * player, the belongings OasisStaff has stowed for them included, and in any
+ * shulker box or bundle inside those, however deep.
  */
 final class EggFinder {
 
@@ -50,6 +54,13 @@ final class EggFinder {
     private static final Set<InventoryType> WORKING_WINDOWS = EnumSet.of(
             InventoryType.CRAFTING, InventoryType.WORKBENCH, InventoryType.ANVIL, InventoryType.SMITHING,
             InventoryType.GRINDSTONE, InventoryType.STONECUTTER, InventoryType.ENCHANTING, InventoryType.MERCHANT);
+
+    // Where OasisStaff saves a player's stowed belongings, and whether they're
+    // on duty: its Belongings and OasisStaff classes name the same keys.
+    private static final NamespacedKey STOWED = new NamespacedKey("oasisstaff", "stowed");
+    private static final NamespacedKey STOWED_INVENTORY = new NamespacedKey("oasisstaff", "inventory");
+    private static final NamespacedKey STOWED_ENDER_CHEST = new NamespacedKey("oasisstaff", "ender_chest");
+    private static final NamespacedKey ON_DUTY = new NamespacedKey("oasisstaff", "on_duty");
 
     private final Server server;
 
@@ -157,7 +168,19 @@ final class EggFinder {
             found.inInventory(window, "in the " + words(window.getType().name()) + " window "
                     + player.getName() + " has open", at);
         }
+        PersistentDataContainer saved = player.getPersistentDataContainer();
+        PersistentDataContainer stowed = saved.get(STOWED, PersistentDataType.TAG_CONTAINER);
+        if (stowed != null) {
+            String other = "in " + name + (saved.has(ON_DUTY) ? " off-duty" : " on-duty");
+            found.inItems(stowedItems(stowed, STOWED_INVENTORY), other + " inventory", at);
+            found.inItems(stowedItems(stowed, STOWED_ENDER_CHEST), other + " ender chest", at);
+        }
         return found.list;
+    }
+
+    private static ItemStack[] stowedItems(PersistentDataContainer stowed, NamespacedKey key) {
+        byte[] bytes = stowed.get(key, PersistentDataType.BYTE_ARRAY);
+        return bytes == null ? new ItemStack[0] : ItemStack.deserializeItemsFromBytes(bytes);
     }
 
     // "an item frame", "a chest minecart": the thing's id as words, with its article.
@@ -194,7 +217,11 @@ final class EggFinder {
         }
 
         void inInventory(Inventory inventory, String place, Location at) {
-            for (ItemStack item : inventory.getContents()) {
+            inItems(inventory.getContents(), place, at);
+        }
+
+        void inItems(ItemStack[] items, String place, Location at) {
+            for (ItemStack item : items) {
                 inItem(item, place, at);
             }
         }
