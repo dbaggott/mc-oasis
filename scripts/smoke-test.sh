@@ -616,7 +616,8 @@ done
 echo "LuckPerms has the repo's groups, ${lp_nodes} nodes, and tracks"
 
 # OasisStaff's /staff is registered, by the console being refused it. Whether
-# going off duty hides a prefix takes a player, which this can't be.
+# going off duty hides a prefix and swaps inventories takes a player, which
+# this can't be.
 for duty in onduty offduty; do
   reply="$(rcon staff "$duty")"
   if [[ "$reply" != *"Only a player can go on or off duty."* ]]; then

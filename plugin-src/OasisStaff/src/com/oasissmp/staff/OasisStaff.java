@@ -1,5 +1,6 @@
 package com.oasissmp.staff;
 
+import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -29,29 +30,37 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 /**
  * {@code /staff onduty} and {@code /staff offduty}, for players with
- * {@value #DUTY_PERMISSION}. Duty only decides whether a player's group prefix
- * shows: their permissions are the same either way.
+ * {@value #DUTY_PERMISSION}. Duty decides whether a player's group prefix shows
+ * and which of their two sets of {@link Belongings} they have on them. Their
+ * permissions are the same either way.
  *
- * <p>Every player is on duty unless they've gone off it. LuckPerms gets that as
- * the {@value #CONTEXT} context, {@code on} or {@code off}, and the staff
- * groups' prefixes apply only where it's {@code on}. Going off duty is saved
- * with the player, so it lasts through leaving and restarts.
+ * <p>A player with the permission is off duty until they go on it, so what they
+ * had before they were given it is their off-duty set. Being on duty is saved
+ * with the player, so it lasts through leaving and restarts. A player who loses
+ * the permission gets their off-duty set back; their on-duty one stays stowed.
+ *
+ * <p>LuckPerms gets the {@value #CONTEXT} context, and the staff groups'
+ * prefixes apply only where it's {@code on}. It's {@code off} for a player with
+ * the permission who's off duty, and {@code on} for everyone else: staff who
+ * can't go on and off duty always show their prefix.
  */
 public final class OasisStaff extends JavaPlugin implements Listener {
 
     static final String DUTY_PERMISSION = "oasisstaff.duty";
     static final String CONTEXT = "staff-duty";
 
-    private NamespacedKey offDutyKey;
+    private NamespacedKey onDutyKey;
+    private Belongings belongings;
     private LuckPerms luckPerms;
     private final DutyContext dutyContext = new DutyContext();
-    // Online players who are off duty. LuckPerms reads it off the main thread,
-    // where a player's saved data can't be.
-    private final Set<UUID> offDuty = ConcurrentHashMap.newKeySet();
+    // Online players whose context is off. LuckPerms reads it off the main
+    // thread, where a player's saved data can't be.
+    private final Set<UUID> contextOff = ConcurrentHashMap.newKeySet();
 
     @Override
     public void onEnable() {
-        offDutyKey = new NamespacedKey(this, "off_duty");
+        onDutyKey = new NamespacedKey(this, "on_duty");
+        belongings = new Belongings(this);
         luckPerms = getServer().getServicesManager().load(LuckPerms.class);
         if (luckPerms == null) {
             throw new IllegalStateException("LuckPerms' API isn't registered");
@@ -63,8 +72,8 @@ public final class OasisStaff extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(this, this);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
                 event.registrar().register(staffCommand(),
-                        "Go on or off duty: off duty hides your staff prefix"));
-        getServer().getOnlinePlayers().forEach(this::loadDuty);
+                        "Go on or off duty: each has its own inventory and XP, and off duty hides your staff prefix"));
+        getServer().getOnlinePlayers().forEach(this::applyPermission);
     }
 
     @Override
@@ -72,66 +81,78 @@ public final class OasisStaff extends JavaPlugin implements Listener {
         if (luckPerms != null) {
             luckPerms.getContextManager().unregisterCalculator(dutyContext);
         }
-        offDuty.clear();
+        contextOff.clear();
     }
 
     // Before other plugins see the player, so nothing shows them on duty when
     // they're not.
     @EventHandler(priority = EventPriority.LOWEST)
     public void onJoin(PlayerJoinEvent event) {
-        loadDuty(event.getPlayer());
+        applyPermission(event.getPlayer());
     }
 
-    // A player who's lost the permission while off duty is put back on: they'd
-    // have no way to do it themselves.
-    private void loadDuty(Player player) {
-        if (!player.getPersistentDataContainer().has(offDutyKey)) {
-            return;
-        }
-        if (!player.hasPermission(DUTY_PERMISSION)) {
-            player.getPersistentDataContainer().remove(offDutyKey);
-            return;
-        }
-        offDuty.add(player.getUniqueId());
-        luckPerms.getContextManager().signalContextUpdate(player);
+    // For a player who lost the permission while dead.
+    @EventHandler
+    public void onRespawn(PlayerPostRespawnEvent event) {
+        applyPermission(event.getPlayer());
     }
 
-    // The same for a player who loses the permission while online. LuckPerms
-    // recalculates off the main thread; the player is checked on it.
+    // LuckPerms recalculates off the main thread; the player is checked on it.
     private void onRecalculate(UUID playerId) {
-        if (!offDuty.contains(playerId)) {
-            return;
-        }
         getServer().getScheduler().runTask(this, () -> {
             Player player = getServer().getPlayer(playerId);
-            if (player != null && offDuty.contains(playerId)
-                    && !player.hasPermission(DUTY_PERMISSION)) {
-                setOnDuty(player, true);
+            if (player != null) {
+                applyPermission(player);
             }
         });
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onQuit(PlayerQuitEvent event) {
-        offDuty.remove(event.getPlayer().getUniqueId());
+    // Brings a player in line with whether they have the permission now. One
+    // who's lost it on duty is taken off it: they'd have no way to get their
+    // off-duty belongings back themselves.
+    private void applyPermission(Player player) {
+        if (isOnDuty(player) && !player.hasPermission(DUTY_PERMISSION) && !player.isDead()) {
+            setOnDuty(player, false);
+            Audience audience = player;
+            audience.sendMessage(Component.text(
+                    "You can't be on duty anymore. Your off-duty inventory and XP are back.",
+                    NamedTextColor.YELLOW));
+        }
+        updateContext(player);
     }
 
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onQuit(PlayerQuitEvent event) {
+        contextOff.remove(event.getPlayer().getUniqueId());
+    }
+
+    private boolean isOnDuty(Player player) {
+        return player.getPersistentDataContainer().has(onDutyKey);
+    }
+
+    // Only for a change of duty: each call swaps the player's belongings.
     private void setOnDuty(Player player, boolean onDuty) {
+        belongings.swap(player);
         if (onDuty) {
-            player.getPersistentDataContainer().remove(offDutyKey);
-            offDuty.remove(player.getUniqueId());
+            player.getPersistentDataContainer().set(onDutyKey, PersistentDataType.BOOLEAN, true);
         } else {
-            player.getPersistentDataContainer().set(offDutyKey, PersistentDataType.BOOLEAN, true);
-            offDuty.add(player.getUniqueId());
+            player.getPersistentDataContainer().remove(onDutyKey);
         }
-        luckPerms.getContextManager().signalContextUpdate(player);
+    }
+
+    private void updateContext(Player player) {
+        UUID playerId = player.getUniqueId();
+        boolean off = player.hasPermission(DUTY_PERMISSION) && !isOnDuty(player);
+        if (off ? contextOff.add(playerId) : contextOff.remove(playerId)) {
+            luckPerms.getContextManager().signalContextUpdate(player);
+        }
     }
 
     private final class DutyContext implements ContextCalculator<Player> {
 
         @Override
         public void calculate(Player player, ContextConsumer consumer) {
-            consumer.accept(CONTEXT, offDuty.contains(player.getUniqueId()) ? "off" : "on");
+            consumer.accept(CONTEXT, contextOff.contains(player.getUniqueId()) ? "off" : "on");
         }
 
         @Override
@@ -162,9 +183,19 @@ public final class OasisStaff extends JavaPlugin implements Listener {
                     "Only a player can go on or off duty.", NamedTextColor.RED));
             return 0;
         }
+        String duty = onDuty ? "on" : "off";
+        if (isOnDuty(player) == onDuty) {
+            sender.sendMessage(Component.text("You're already " + duty + " duty.", NamedTextColor.RED));
+            return 0;
+        }
+        if (player.isDead()) {
+            sender.sendMessage(Component.text("Respawn first.", NamedTextColor.RED));
+            return 0;
+        }
         setOnDuty(player, onDuty);
-        sender.sendMessage(Component.text(
-                onDuty ? "Staff prefix shown." : "Staff prefix hidden.", NamedTextColor.GREEN));
+        updateContext(player);
+        sender.sendMessage(Component.text("You're " + duty + " duty, with your " + duty
+                + "-duty inventory and XP.", NamedTextColor.GREEN));
         return Command.SINGLE_SUCCESS;
     }
 }

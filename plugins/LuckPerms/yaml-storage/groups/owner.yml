@@ -2,7 +2,7 @@
 # denies; /plugins is granted back here over default's denial. Of LuckPerms'
 # commands they get only the ones that read data or put players in groups:
 # groups and tracks are this repo's, and ops get no LuckPerms command unless
-# granted here. They're the only ones who can go off duty with /staff,
+# granted here. They're the only ones who go on and off duty with /staff,
 # enable and disable the End with /end, and add, remove and configure
 # Technoblade with /technoblade.
 name: owner

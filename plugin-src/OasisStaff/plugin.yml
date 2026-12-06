@@ -2,7 +2,7 @@ name: OasisStaff
 version: 1.0.0
 main: com.oasissmp.staff.OasisStaff
 api-version: '26.3'
-description: Lets staff go off duty, hiding their group's prefix
+description: Gives staff an on-duty and an off-duty inventory, and hides their group's prefix off duty
 depend: [LuckPerms]
 permissions:
   oasisstaff.duty:
