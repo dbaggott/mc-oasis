@@ -14,7 +14,9 @@ import io.papermc.paper.event.player.AsyncChatEvent;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.time.Instant;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Stream;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -89,17 +91,22 @@ public final class OasisSilence extends JavaPlugin implements Listener, Voicecha
     // chat filter, which skips what's already cancelled.
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onChat(AsyncChatEvent event) {
-        if (refuses(event.getPlayer())) {
+        Component refusal = refusal(event.getPlayer(), SILENCED);
+        if (refusal != null) {
             event.setCancelled(true);
-            ((Audience) event.getPlayer()).sendMessage(refusal(SILENCED));
+            ((Audience) event.getPlayer()).sendMessage(refusal);
         }
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent event) {
-        if (MessageCommands.sends(event.getMessage()) && refuses(event.getPlayer())) {
+        if (!MessageCommands.sends(event.getMessage())) {
+            return;
+        }
+        Component refusal = refusal(event.getPlayer(), SILENCED);
+        if (refusal != null) {
             event.setCancelled(true);
-            ((Audience) event.getPlayer()).sendMessage(refusal(SILENCED));
+            ((Audience) event.getPlayer()).sendMessage(refusal);
         }
     }
 
@@ -108,22 +115,25 @@ public final class OasisSilence extends JavaPlugin implements Listener, Voicecha
     // voice thread, so the player is told on the main one.
     private void onMicrophone(MicrophonePacketEvent event) {
         VoicechatConnection sender = event.getSenderConnection();
-        if (sender == null || !(sender.getPlayer().getPlayer() instanceof Player player)
-                || !refuses(player)) {
+        if (sender == null || !(sender.getPlayer().getPlayer() instanceof Player player)) {
+            return;
+        }
+        Component refusal = refusal(player, VOICE_SILENCED);
+        if (refusal == null) {
             return;
         }
         event.cancel();
         // isEnabled: packets keep coming while the server stops, after this plugin is disabled.
         if (reminders.due(player.getUniqueId(), Instant.now()) && isEnabled()) {
-            Component refusal = refusal(VOICE_SILENCED);
             getServer().getScheduler().runTask(this, () -> ((Audience) player).sendActionBar(refusal));
         }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
-        if (refuses(event.getPlayer())) {
-            ((Audience) event.getPlayer()).sendMessage(refusal(BOTH_SILENCED));
+        Component refusal = refusal(event.getPlayer(), BOTH_SILENCED);
+        if (refusal != null) {
+            ((Audience) event.getPlayer()).sendMessage(refusal);
         }
     }
 
@@ -132,13 +142,16 @@ public final class OasisSilence extends JavaPlugin implements Listener, Voicecha
         reminders.forget(event.getPlayer().getUniqueId());
     }
 
-    private boolean refuses(Player player) {
-        return silence.includes(player.getUniqueId()) && !player.hasPermission(PERMISSION);
-    }
-
-    /** What to tell a silenced player: {@code everyone} if everyone is, or that they are. */
-    private Component refusal(Component everyone) {
-        return silence.everyone() ? everyone : YOU_SILENCED;
+    /**
+     * What to tell the player if they're silenced: {@code everyone} if everyone
+     * is, or that they are. Null if they aren't.
+     */
+    private Component refusal(Player player, Component everyone) {
+        Silence current = silence;
+        if (!current.includes(player.getUniqueId()) || player.hasPermission(PERMISSION)) {
+            return null;
+        }
+        return current.everyone() ? everyone : YOU_SILENCED;
     }
 
     private LiteralCommandNode<CommandSourceStack> silenceCommand(String name, boolean silenced) {
@@ -147,22 +160,37 @@ public final class OasisSilence extends JavaPlugin implements Listener, Voicecha
                 .requires(source -> !(source.getSender() instanceof Player)
                         || source.getSender().hasPermission(PERMISSION))
                 .executes(context -> setEveryone(context.getSource(), silenced))
-                // A name rather than a player argument, which takes only players online.
-                .then(Commands.argument("player", StringArgumentType.word())
+                // A name rather than a player argument, which takes only players online,
+                // and greedy because a word is ASCII only, which a Bedrock name may not be.
+                .then(Commands.argument("player", StringArgumentType.greedyString())
                         .suggests((context, builder) -> {
                             String typed = builder.getRemainingLowerCase();
-                            for (Player player : getServer().getOnlinePlayers()) {
-                                if (player.getName().toLowerCase(Locale.ROOT).startsWith(typed)
-                                        && !player.hasPermission(PERMISSION)
-                                        && silence.includes(player.getUniqueId()) != silenced) {
-                                    builder.suggest(player.getName());
-                                }
-                            }
+                            changeable(silenced)
+                                    .filter(player -> player.toLowerCase(Locale.ROOT).startsWith(typed))
+                                    .forEach(builder::suggest);
                             return builder.buildFuture();
                         })
                         .executes(context -> setPlayer(context.getSource(),
                                 StringArgumentType.getString(context, "player"), silenced)))
                 .build();
+    }
+
+    /** The names of the players online the command would change, and of those silenced alone who have left. */
+    private Stream<String> changeable(boolean silenced) {
+        Silence current = silence;
+        Stream<String> online = getServer().getOnlinePlayers().stream()
+                .filter(player -> current.includes(player.getUniqueId()) != silenced
+                        && !player.hasPermission(PERMISSION))
+                .map(Player::getName);
+        if (silenced || current.everyone()) {
+            return online;
+        }
+        Stream<String> left = current.exceptions().stream()
+                .map(getServer()::getOfflinePlayer)
+                .filter(player -> !player.isOnline())
+                .map(OfflinePlayer::getName)
+                .filter(Objects::nonNull);
+        return Stream.concat(online, left);
     }
 
     // Messages go to a sender as an Audience: CommandSender's own sendMessage
