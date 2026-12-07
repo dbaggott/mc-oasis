@@ -1246,11 +1246,6 @@ if ! docker exec --user 1000 "$name" grep --quiet --line-regexp 'RUMOR_INTERVAL 
   exit 1
 fi
 echo "Technoblade's record and its settings survive a restart"
-if ! docker exec --user 1000 "$name" grep --quiet --line-regexp 90 /data/plugins/OasisPvp/combat-wait-seconds.txt; then
-  echo "error: OasisPvp's wait after combat, set to 90 seconds, didn't survive a restart" >&2
-  exit 1
-fi
-echo "The wait after combat survives a restart"
 if [[ "$(feature_seed_lines "$ore_seeds_file")" != "$initial_ore_seeds" ]]; then
   echo "error: the ore seeds in ${ore_seeds_file} changed across a restart" >&2
   exit 1
@@ -1264,6 +1259,15 @@ if ! grep --quiet --fixed-strings '[OasisEnd] The End is enabled' <<<"$(docker l
   exit 1
 fi
 echo "The End's state survives a restart"
+deadline=$((SECONDS + startup_deadline_seconds))
+until reply="$(rcon pvp config 2>&1)" && [[ "$reply" == *"Players can turn PvP off 90 seconds after combat."* ]]; do
+  if ((SECONDS >= deadline)); then
+    echo "error: the wait after combat, set to 90 seconds, didn't survive a restart: '${reply}'" >&2
+    exit 1
+  fi
+  sleep 2
+done
+echo "The wait after combat survives a restart"
 if ! docker exec --user 1000 "$name" grep --quiet --line-regexp '  transport: raknet' "$geyser_config"; then
   echo "error: Geyser rewrote bedrock.transport in ${geyser_config}, so the restart didn't test a persisted raknet" >&2
   exit 1

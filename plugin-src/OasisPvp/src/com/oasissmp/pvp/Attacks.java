@@ -3,11 +3,14 @@ package com.oasissmp.pvp;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import org.bukkit.NamespacedKey;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.AreaEffectCloud;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LightningStrike;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
+import org.bukkit.entity.TNTPrimed;
 import org.bukkit.entity.Tameable;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -15,8 +18,12 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityCombustByEntityEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityPotionEffectEvent;
+import org.bukkit.event.entity.EntitySpawnEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.projectiles.ProjectileSource;
 
 /**
  * Stops what one player does to another unless both have PvP on, and puts both
@@ -24,14 +31,27 @@ import org.bukkit.potion.PotionEffectType;
  * effects, by hand or by anything the game traces to a player, such as a
  * projectile, a pet, or TNT they lit. Lava, placed fire, falling anvils, and
  * exploding beds and respawn anchors aren't traced to anyone, so they hurt
- * whoever they reach.
+ * whoever they reach. So do pushes that aren't hits, such as a wind charge's,
+ * a fishing rod's or a blast's: they deal no damage themselves.
  */
 final class Attacks implements Listener {
 
+    private final Plugin plugin;
     private final PvpState state;
+    private final NamespacedKey litBy;
 
-    Attacks(PvpState state) {
+    Attacks(Plugin plugin, PvpState state) {
+        this.plugin = plugin;
         this.state = state;
+        this.litBy = new NamespacedKey(plugin, "lit_by");
+    }
+
+    // The game forgets who lit TNT once they leave, so the TNT carries it.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onSpawn(EntitySpawnEvent event) {
+        if (event.getEntity() instanceof TNTPrimed tnt && tnt.getSource() instanceof Player player) {
+            tnt.getPersistentDataContainer().set(litBy, PersistentDataType.STRING, player.getUniqueId().toString());
+        }
     }
 
     // Each is stopped first, so no other plugin acts on it, and counted as
@@ -103,11 +123,27 @@ final class Attacks implements Listener {
         return switch (entity) {
             case Player player -> Optional.of(player.getUniqueId());
             case Tameable pet -> Optional.ofNullable(pet.getOwnerUniqueId());
-            // These two can be a mob's as well.
-            case Projectile projectile -> Optional.ofNullable(projectile.getOwnerUniqueId()).filter(state::hasJoined);
-            case AreaEffectCloud cloud -> Optional.ofNullable(cloud.getOwnerUniqueId()).filter(state::hasJoined);
+            case Projectile projectile -> thrower(projectile.getShooter(), projectile.getOwnerUniqueId());
+            case AreaEffectCloud cloud -> thrower(cloud.getSource(), cloud.getOwnerUniqueId());
+            case TNTPrimed tnt -> Optional.ofNullable(
+                    tnt.getPersistentDataContainer().get(litBy, PersistentDataType.STRING)).map(UUID::fromString);
             case LightningStrike lightning -> Optional.ofNullable(lightning.getCausingPlayer()).map(Player::getUniqueId);
             case null, default -> Optional.empty();
         };
+    }
+
+    /**
+     * The player who threw or shot something, if it wasn't a mob. Once its
+     * {@code source} is gone only the {@code owner}'s UUID is left, which is a
+     * player's if the server has their record.
+     */
+    private Optional<UUID> thrower(ProjectileSource source, UUID owner) {
+        if (source != null) {
+            return source instanceof Player player ? Optional.of(player.getUniqueId()) : Optional.empty();
+        }
+        return Optional.ofNullable(owner).filter(id -> {
+            OfflinePlayer player = plugin.getServer().getOfflinePlayer(id);
+            return player.isOnline() || player.hasPlayedBefore();
+        });
     }
 }

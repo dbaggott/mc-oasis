@@ -32,11 +32,6 @@ final class PvpState {
         joined.remove(player);
     }
 
-    /** Whether the player has been online since the server started. */
-    boolean hasJoined(UUID player) {
-        return joined.containsKey(player) || earlierVisits.containsKey(player);
-    }
-
     boolean isOn(UUID player) {
         return on.contains(player);
     }

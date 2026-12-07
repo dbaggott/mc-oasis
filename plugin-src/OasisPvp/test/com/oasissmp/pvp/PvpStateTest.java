@@ -20,10 +20,8 @@ public final class PvpStateTest {
         UUID b = UUID.randomUUID();
 
         PvpState state = new PvpState();
-        check(failures, !state.hasJoined(a), "a player hasn't joined to begin with");
         state.join(a, START);
         state.join(b, START);
-        check(failures, state.hasJoined(a), "a player who joined has joined");
         check(failures, !state.isOn(a), "PvP is off to begin with");
         check(failures, !state.canHurt(a, b), "two players with PvP off can't hurt each other");
         check(failures, state.canHurt(a, a), "a player with PvP off can hurt themselves");
@@ -52,7 +50,6 @@ public final class PvpStateTest {
 
         state = fight(a, b);
         state.leave(a, at(10));
-        check(failures, state.hasJoined(a), "a player who left has still joined");
         check(failures, state.isOn(a), "leaving keeps PvP on");
         state.join(a, at(1000));
         left(failures, state, a, 1000, 50, "the wait doesn't run while the player is away");

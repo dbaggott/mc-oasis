@@ -6,7 +6,6 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -51,10 +50,12 @@ public final class OasisPvp extends JavaPlugin implements Listener {
             waitSeconds = CombatWait.load(waitFile, saved -> getLogger().warning(waitFile + " says '" + saved
                     + "', which isn't a wait from 0 to " + CombatWait.MAX_SECONDS + " seconds; using the default"));
         } catch (IOException e) {
-            throw new UncheckedIOException("Couldn't read " + waitFile, e);
+            // The default rather than failing to enable, which would let everyone hurt everyone.
+            getLogger().log(Level.SEVERE, "Couldn't read " + waitFile + "; using the default wait", e);
+            waitSeconds = CombatWait.DEFAULT_SECONDS;
         }
         getServer().getPluginManager().registerEvents(this, this);
-        getServer().getPluginManager().registerEvents(new Attacks(state), this);
+        getServer().getPluginManager().registerEvents(new Attacks(this, state), this);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
                 event.registrar().register(Commands.literal("pvp")
                         .executes(context -> report(context.getSource()))
