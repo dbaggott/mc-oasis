@@ -1,5 +1,6 @@
 package com.oasissmp.pvp;
 
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,10 +30,11 @@ import org.bukkit.projectiles.ProjectileSource;
  * Stops what one player does to another unless both have PvP on, and puts both
  * in combat when it lands: damage, being set on fire and harmful potion
  * effects, by hand or by anything the game traces to a player, such as a
- * projectile, a pet, or TNT they lit. Lava, placed fire, falling anvils, and
- * exploding beds and respawn anchors aren't traced to anyone, so they hurt
- * whoever they reach. So do pushes that aren't hits, such as a wind charge's,
- * a fishing rod's or a blast's: they deal no damage themselves.
+ * projectile, a pet, or TNT they lit. Lava, placed fire, falling anvils, TNT
+ * set off by redstone, and exploding beds and respawn anchors aren't traced to
+ * anyone, so they hurt whoever they reach. So do pushes that aren't hits, such
+ * as a wind charge's, a fishing rod's or a blast's: they deal no damage
+ * themselves.
  */
 final class Attacks implements Listener {
 
@@ -56,6 +58,14 @@ final class Attacks implements Listener {
 
     // Each is stopped first, so no other plugin acts on it, and counted as
     // combat last, once no other plugin has stopped it.
+
+    // A spear knocks back and dismounts its target even when its damage is stopped.
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void stopAttack(PrePlayerAttackEntityEvent event) {
+        if (isBlocked(Optional.of(event.getPlayer().getUniqueId()), event.getAttacked())) {
+            event.setCancelled(true);
+        }
+    }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void stopDamage(EntityDamageByEntityEvent event) {
