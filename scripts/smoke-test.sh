@@ -655,6 +655,27 @@ if [[ "$reply" != *"Not available in console."* ]]; then
 fi
 echo "/locatorbar registered"
 
+# OasisPvp's /pvp is registered, by the console being refused it, and /pvp
+# config changes the wait after combat. Who can hurt whom takes two players.
+reply="$(rcon pvp off)"
+if [[ "$reply" != *"Not available in console."* ]]; then
+  echo "error: /pvp off answered the console with '${reply}'" >&2
+  exit 1
+fi
+reply="$(rcon pvp config)"
+if [[ "$reply" != *"Players can turn PvP off 60 seconds after combat."* ]]; then
+  echo "error: the wait after combat isn't 60 seconds by default: '${reply}'" >&2
+  exit 1
+fi
+# Left changed, so the restart below shows the plugin saved it.
+rcon pvp config wait 90 >/dev/null
+reply="$(rcon pvp config)"
+if [[ "$reply" != *"Players can turn PvP off 90 seconds after combat."* ]]; then
+  echo "error: after setting the wait after combat to 90 seconds, /pvp config answered '${reply}'" >&2
+  exit 1
+fi
+echo "/pvp registered, and /pvp config changes the wait after combat"
+
 # OasisEnd's /end: the End is disabled until enabled, and takes either.
 # Whether a portal turns an entity away takes an end portal, which a new world
 # has none of near spawn.
@@ -695,7 +716,7 @@ echo "/rules registered"
 # one of the server's own (/tp). It lists neither a namespaced label nor
 # /commands itself. Which ones a player is shown takes a player.
 reply="$(rcon commands | sed 's/\x1b\[[0-9;]*m//g')"
-for command in ban egg end endersee graves "grim spectate" invsee locatorbar mute rules silence staff technoblade tp unsilence; do
+for command in ban egg end endersee graves "grim spectate" invsee locatorbar mute pvp rules silence staff technoblade tp unsilence; do
   if [[ "$reply" != *"/${command} - "* ]]; then
     echo "error: /commands didn't list /${command}: '${reply}'" >&2
     exit 1
@@ -1238,6 +1259,15 @@ if ! grep --quiet --fixed-strings '[OasisEnd] The End is enabled' <<<"$(docker l
   exit 1
 fi
 echo "The End's state survives a restart"
+deadline=$((SECONDS + startup_deadline_seconds))
+until reply="$(rcon pvp config 2>&1)" && [[ "$reply" == *"Players can turn PvP off 90 seconds after combat."* ]]; do
+  if ((SECONDS >= deadline)); then
+    echo "error: the wait after combat, set to 90 seconds, didn't survive a restart: '${reply}'" >&2
+    exit 1
+  fi
+  sleep 2
+done
+echo "The wait after combat survives a restart"
 if ! docker exec --user 1000 "$name" grep --quiet --line-regexp '  transport: raknet' "$geyser_config"; then
   echo "error: Geyser rewrote bedrock.transport in ${geyser_config}, so the restart didn't test a persisted raknet" >&2
   exit 1

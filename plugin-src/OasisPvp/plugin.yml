@@ -1,0 +1,9 @@
+name: OasisPvp
+version: 1.0.0
+main: com.oasissmp.pvp.OasisPvp
+api-version: '26.3'
+description: Keeps players from hurting each other unless both have turned PvP on with /pvp on
+permissions:
+  oasispvp.config:
+    description: See and change how long after combat a player has to wait to turn PvP off, with /pvp config
+    default: false
