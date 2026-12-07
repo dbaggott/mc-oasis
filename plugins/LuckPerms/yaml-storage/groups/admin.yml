@@ -52,6 +52,7 @@ permissions:
 - minecraft.command.teleport
 - oasisegg.locate
 - oasisfilter.notify
+- oasispvp.config
 - oasissilence.silence
 - oasisvoice.admin-group
 - prism.alerts.receive
