@@ -1,22 +1,19 @@
 package com.oasissmp.pvp;
 
-import com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent;
-import io.papermc.paper.event.entity.EntityKnockbackEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import java.time.Instant;
-import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
+import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.AreaEffectCloud;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LightningStrike;
-import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.entity.TNTPrimed;
@@ -26,8 +23,6 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityCombustByEntityEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.entity.EntityDamageEvent;
-import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.EntitySpawnEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
@@ -40,28 +35,19 @@ import org.bukkit.projectiles.ProjectileSource;
  * Stops what one player does to another unless both have PvP on, and puts both
  * in combat when it lands: damage, being set on fire and harmful potion
  * effects, by hand or by anything the game traces to a player, such as a
- * projectile, a pet, or TNT they lit. A stopped hit still lands, with its
- * sounds and particles, but deals no damage, knocks no one back and dismounts
- * no one. Lava, placed fire, falling anvils, TNT set off by redstone, and
- * exploding beds and respawn anchors aren't traced to anyone, so they hurt
- * whoever they reach. So do pushes that aren't hits, such as a wind charge's,
- * a fishing rod's, a blast's or a mace smash's on those nearby: they deal no
- * damage themselves.
+ * projectile, a pet, or TNT they lit. A stopped hit still makes its victim
+ * flash, and a stopped blow still sounds and sparks, though always as a weak
+ * one ({@link #showBlow}). Lava, placed fire, falling anvils, TNT
+ * set off by redstone, and exploding beds and respawn anchors aren't traced to
+ * anyone, so they hurt whoever they reach. So do pushes that aren't hits, such
+ * as a wind charge's, a fishing rod's or a blast's: they deal no damage
+ * themselves.
  */
 final class Attacks implements Listener {
-
-    private static final Set<EntityKnockbackEvent.Cause> HIT_KNOCKBACK = EnumSet.of(
-            EntityKnockbackEvent.Cause.DAMAGE, EntityKnockbackEvent.Cause.ENTITY_ATTACK,
-            EntityKnockbackEvent.Cause.SWEEP_ATTACK);
 
     private final Plugin plugin;
     private final PvpState state;
     private final NamespacedKey litBy;
-    // The server tick on which each player was last struck by an attack that couldn't hurt them.
-    private final Map<UUID, Integer> struck = new HashMap<>();
-    // The hit stopDamage last made harmless, and the damage it would have dealt.
-    private EntityDamageByEntityEvent harmless;
-    private double wouldHaveDealt;
 
     Attacks(Plugin plugin, PvpState state) {
         this.plugin = plugin;
@@ -80,47 +66,29 @@ final class Attacks implements Listener {
     // Each is stopped first, so no other plugin acts on it, and counted as
     // combat last, once no other plugin has stopped it.
 
-    // A spear's stab dismounts its target in the same tick, with nothing on the dismount saying who did it.
+    // A spear knocks back and dismounts its target even when its damage is
+    // stopped. Stopping the blow stops its sounds and sparks too.
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    public void onAttack(PrePlayerAttackEntityEvent event) {
+    public void stopAttack(PrePlayerAttackEntityEvent event) {
         if (isBlocked(Optional.of(event.getPlayer().getUniqueId()), event.getAttacked())) {
-            struck.put(event.getAttacked().getUniqueId(), plugin.getServer().getCurrentTick());
-        }
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    public void stopDismount(EntityDismountEvent event) {
-        Integer tick = struck.remove(event.getEntity().getUniqueId());
-        if (tick != null && tick == plugin.getServer().getCurrentTick()) {
             event.setCancelled(true);
+            if (event.willAttack()) {
+                showBlow(event.getPlayer(), (Player) event.getAttacked());
+            }
         }
     }
 
-    // Zeroed rather than cancelled, so the hit still flashes, sounds and shows its particles.
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void stopDamage(EntityDamageByEntityEvent event) {
         if (isBlocked(attacker(event), event.getEntity())) {
-            harmless = event;
-            wouldHaveDealt = event.getFinalDamage();
-            event.setDamage(0);
+            event.setCancelled(true);
+            flash((Player) event.getEntity(), event.getDamager().getLocation());
         }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDamage(EntityDamageByEntityEvent event) {
-        if (event == harmless) {
-            showHearts(event);
-        }
-        harmless = null;
         hurt(attacker(event), event.getEntity());
-    }
-
-    // A zeroed hit still knocks back: by default, by a sprint or the Knockback enchantment, or by a sweep.
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    public void stopKnockback(EntityKnockbackByEntityEvent event) {
-        if (HIT_KNOCKBACK.contains(event.getCause()) && isBlocked(playerBehind(event.getHitBy()), event.getEntity())) {
-            event.setCancelled(true);
-        }
     }
 
     // The fire's own damage isn't traced to whoever lit it.
@@ -152,20 +120,39 @@ final class Attacks implements Listener {
     }
 
     /**
-     * The dark hearts a player's own blow raises from what it hurts, which the
-     * game sizes by the health it took and so leaves off a zeroed hit.
+     * What a blow by {@code attacker} that the game would have let land shows
+     * and sounds like, with no damage: the weak blow's sound whatever its
+     * strength, the knockback sound of a sprinting full-strength blow, the
+     * sparks of a critical or enchanted one, and the victim's flash without
+     * their hurt sound.
      */
-    private void showHearts(EntityDamageByEntityEvent event) {
-        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK
-                || !(event.getDamager() instanceof Player)
-                || !(event.getEntity() instanceof LivingEntity victim)) {
-            return;
+    private static void showBlow(Player attacker, Player victim) {
+        boolean fullStrength = attacker.getAttackCooldown() > 0.9F;
+        if (attacker.isSprinting() && fullStrength) {
+            playAttackSound(attacker, Sound.ENTITY_PLAYER_ATTACK_KNOCKBACK);
         }
-        double taken = Math.min(wouldHaveDealt, victim.getHealth());
-        if (taken > 2) {
-            victim.getWorld().spawnParticle(Particle.DAMAGE_INDICATOR,
-                    victim.getLocation().add(0, victim.getHeight() / 2, 0), (int) (taken / 2), 0.1, 0, 0.1, 0.2);
+        playAttackSound(attacker, Sound.ENTITY_PLAYER_ATTACK_WEAK);
+        Location chest = victim.getLocation().add(0, victim.getHeight() / 2, 0);
+        double width = victim.getWidth() / 4;
+        double height = victim.getHeight() / 4;
+        if (fullStrength && attacker.canCriticalAttack(victim)) {
+            victim.getWorld().spawnParticle(Particle.CRIT, chest, 48, width, height, width, 0.5);
         }
+        if (attacker.getInventory().getItemInMainHand().containsEnchantment(Enchantment.SHARPNESS)) {
+            victim.getWorld().spawnParticle(Particle.ENCHANTED_HIT, chest, 48, width, height, width, 0.5);
+        }
+        flash(victim, attacker.getLocation());
+    }
+
+    private static void playAttackSound(Player attacker, Sound sound) {
+        attacker.getWorld().playSound(attacker.getLocation(), sound, SoundCategory.PLAYERS, 1, 1);
+    }
+
+    /** Flashes {@code victim} red and tilts their view away from {@code from}, as a hit does. */
+    private static void flash(Player victim, Location from) {
+        double toward = Math.toDegrees(Math.atan2(from.getZ() - victim.getZ(), from.getX() - victim.getX()));
+        // The game's angle starts from the victim's right, this method's from their front.
+        victim.playHurtAnimation((float) (toward - victim.getYaw() - 90));
     }
 
     private boolean isBlocked(Optional<UUID> attacker, Entity victim) {
