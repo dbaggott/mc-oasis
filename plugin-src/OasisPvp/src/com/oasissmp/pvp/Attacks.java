@@ -74,6 +74,8 @@ final class Attacks implements Listener {
             event.setCancelled(true);
             if (event.willAttack()) {
                 showBlow(event.getPlayer(), (Player) event.getAttacked());
+                // The blow would have reset the attacker's cooldown, as their own client already has.
+                event.getPlayer().resetCooldown();
             }
         }
     }
