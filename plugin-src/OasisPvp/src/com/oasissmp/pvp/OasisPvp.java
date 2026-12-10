@@ -72,7 +72,7 @@ public final class OasisPvp extends JavaPlugin implements Listener {
                                                         IntegerArgumentType.integer(0, CombatWait.MAX_SECONDS))
                                                 .executes(context -> setWait(context.getSource(),
                                                         IntegerArgumentType.getInteger(context, "seconds"))))))
-                        .build(), "Enables or disables PvP between you and others who have it enabled"));
+                        .build(), "Toggles PvP on or off for you"));
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -120,7 +120,7 @@ public final class OasisPvp extends JavaPlugin implements Listener {
         if (!left.isZero()) {
             // Rounded up, so it never says 0 seconds.
             long seconds = left.plusSeconds(1).minusNanos(1).toSeconds();
-            sender.sendMessage(Component.text("You cannot end PvP while still in combat. " + seconds(seconds)
+            sender.sendMessage(Component.text("You cannot toggle PvP while still in combat. " + seconds(seconds)
                     + " left.", NamedTextColor.RED));
             return 0;
         }
@@ -130,9 +130,8 @@ public final class OasisPvp extends JavaPlugin implements Listener {
 
     private static Component describe(boolean on) {
         return on
-                ? Component.text("PvP is on: you and other players with PvP on can hurt each other.",
-                        NamedTextColor.GOLD)
-                : Component.text("PvP is off: you and other players can't hurt each other.", NamedTextColor.GREEN);
+                ? Component.text("PvP is on", NamedTextColor.RED)
+                : Component.text("PvP is off", NamedTextColor.GREEN);
     }
 
     private int reportWait(CommandSourceStack source) {
@@ -150,7 +149,7 @@ public final class OasisPvp extends JavaPlugin implements Listener {
         } catch (IOException e) {
             getLogger().log(Level.SEVERE, "Couldn't save " + waitFile + "; the change lasts until a restart", e);
             ((Audience) source.getSender()).sendMessage(Component.text(
-                    "The wait couldn't be saved, so it lasts until a restart.", NamedTextColor.RED));
+                    "The wait couldn't be saved, so it only lasts until a restart.", NamedTextColor.RED));
         }
         return reportWait(source);
     }

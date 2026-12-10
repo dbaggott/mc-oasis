@@ -57,9 +57,9 @@ final class PvpState {
         return attacker.equals(victim) || isOn(attacker) && isOn(victim);
     }
 
-    /** Puts both in combat, unless the player hurt themselves. */
+    /** Puts both in combat, unless the player hurt themselves or the hit couldn't hurt. */
     void hurt(UUID attacker, UUID victim, Instant now) {
-        if (!attacker.equals(victim)) {
+        if (!attacker.equals(victim) && canHurt(attacker, victim)) {
             lastCombat.put(attacker, timeOnline(attacker, now));
             lastCombat.put(victim, timeOnline(victim, now));
         }

@@ -28,6 +28,9 @@ public final class PvpStateTest {
         state.turnOn(a);
         check(failures, !state.canHurt(a, b), "a player with PvP on can't hurt one with it off");
         check(failures, !state.canHurt(b, a), "a player with PvP off can't hurt one with it on");
+        state.hurt(a, b, at(0));
+        state.turnOn(b);
+        left(failures, state, b, 0, 0, "a hit that couldn't hurt isn't combat");
         state.turnOn(b);
         check(failures, state.canHurt(a, b) && state.canHurt(b, a), "two players with PvP on can hurt each other");
         state.hurt(a, a, at(0));

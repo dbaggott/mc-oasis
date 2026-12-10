@@ -1,14 +1,22 @@
 package com.oasissmp.pvp;
 
+import com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent;
+import io.papermc.paper.event.entity.EntityKnockbackEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import java.time.Instant;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.bukkit.NamespacedKey;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.Particle;
 import org.bukkit.entity.AreaEffectCloud;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LightningStrike;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.entity.TNTPrimed;
@@ -18,6 +26,8 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityCombustByEntityEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.EntitySpawnEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
@@ -30,17 +40,28 @@ import org.bukkit.projectiles.ProjectileSource;
  * Stops what one player does to another unless both have PvP on, and puts both
  * in combat when it lands: damage, being set on fire and harmful potion
  * effects, by hand or by anything the game traces to a player, such as a
- * projectile, a pet, or TNT they lit. Lava, placed fire, falling anvils, TNT
- * set off by redstone, and exploding beds and respawn anchors aren't traced to
- * anyone, so they hurt whoever they reach. So do pushes that aren't hits, such
- * as a wind charge's, a fishing rod's or a blast's: they deal no damage
- * themselves.
+ * projectile, a pet, or TNT they lit. A stopped hit still lands, with its
+ * sounds and particles, but deals no damage, knocks no one back and dismounts
+ * no one. Lava, placed fire, falling anvils, TNT set off by redstone, and
+ * exploding beds and respawn anchors aren't traced to anyone, so they hurt
+ * whoever they reach. So do pushes that aren't hits, such as a wind charge's,
+ * a fishing rod's, a blast's or a mace smash's on those nearby: they deal no
+ * damage themselves.
  */
 final class Attacks implements Listener {
+
+    private static final Set<EntityKnockbackEvent.Cause> HIT_KNOCKBACK = EnumSet.of(
+            EntityKnockbackEvent.Cause.DAMAGE, EntityKnockbackEvent.Cause.ENTITY_ATTACK,
+            EntityKnockbackEvent.Cause.SWEEP_ATTACK);
 
     private final Plugin plugin;
     private final PvpState state;
     private final NamespacedKey litBy;
+    // The server tick on which each player was last struck by an attack that couldn't hurt them.
+    private final Map<UUID, Integer> struck = new HashMap<>();
+    // The hit stopDamage last made harmless, and the damage it would have dealt.
+    private EntityDamageByEntityEvent harmless;
+    private double wouldHaveDealt;
 
     Attacks(Plugin plugin, PvpState state) {
         this.plugin = plugin;
@@ -59,24 +80,47 @@ final class Attacks implements Listener {
     // Each is stopped first, so no other plugin acts on it, and counted as
     // combat last, once no other plugin has stopped it.
 
-    // A spear knocks back and dismounts its target even when its damage is stopped.
+    // A spear's stab dismounts its target in the same tick, with nothing on the dismount saying who did it.
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    public void stopAttack(PrePlayerAttackEntityEvent event) {
+    public void onAttack(PrePlayerAttackEntityEvent event) {
         if (isBlocked(Optional.of(event.getPlayer().getUniqueId()), event.getAttacked())) {
-            event.setCancelled(true);
+            struck.put(event.getAttacked().getUniqueId(), plugin.getServer().getCurrentTick());
         }
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void stopDismount(EntityDismountEvent event) {
+        Integer tick = struck.remove(event.getEntity().getUniqueId());
+        if (tick != null && tick == plugin.getServer().getCurrentTick()) {
+            event.setCancelled(true);
+        }
+    }
+
+    // Zeroed rather than cancelled, so the hit still flashes, sounds and shows its particles.
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void stopDamage(EntityDamageByEntityEvent event) {
         if (isBlocked(attacker(event), event.getEntity())) {
-            event.setCancelled(true);
+            harmless = event;
+            wouldHaveDealt = event.getFinalDamage();
+            event.setDamage(0);
         }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDamage(EntityDamageByEntityEvent event) {
+        if (event == harmless) {
+            showHearts(event);
+        }
+        harmless = null;
         hurt(attacker(event), event.getEntity());
+    }
+
+    // A zeroed hit still knocks back: by default, by a sprint or the Knockback enchantment, or by a sweep.
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void stopKnockback(EntityKnockbackByEntityEvent event) {
+        if (HIT_KNOCKBACK.contains(event.getCause()) && isBlocked(playerBehind(event.getHitBy()), event.getEntity())) {
+            event.setCancelled(true);
+        }
     }
 
     // The fire's own damage isn't traced to whoever lit it.
@@ -105,6 +149,23 @@ final class Attacks implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDeath(PlayerDeathEvent event) {
         state.endCombat(event.getEntity().getUniqueId());
+    }
+
+    /**
+     * The dark hearts a player's own blow raises from what it hurts, which the
+     * game sizes by the health it took and so leaves off a zeroed hit.
+     */
+    private void showHearts(EntityDamageByEntityEvent event) {
+        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK
+                || !(event.getDamager() instanceof Player)
+                || !(event.getEntity() instanceof LivingEntity victim)) {
+            return;
+        }
+        double taken = Math.min(wouldHaveDealt, victim.getHealth());
+        if (taken > 2) {
+            victim.getWorld().spawnParticle(Particle.DAMAGE_INDICATOR,
+                    victim.getLocation().add(0, victim.getHeight() / 2, 0), (int) (taken / 2), 0.1, 0, 0.1, 0.2);
+        }
     }
 
     private boolean isBlocked(Optional<UUID> attacker, Entity victim) {
