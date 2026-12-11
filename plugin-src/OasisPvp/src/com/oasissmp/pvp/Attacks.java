@@ -10,6 +10,7 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.AreaEffectCloud;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LightningStrike;
@@ -35,12 +36,12 @@ import org.bukkit.projectiles.ProjectileSource;
  * in combat when it lands: damage, being set on fire and harmful potion
  * effects, by hand or by anything the game traces to a player, such as a
  * projectile, a pet, or TNT they lit. A stopped blow by hand still sounds,
- * and a critical one still sparks ({@link #showBlow}); otherwise a stopped
- * hit leaves its victim as if it never happened. Lava, placed fire, falling
- * anvils, TNT set off by redstone, and exploding beds and respawn anchors
- * aren't traced to anyone, so they hurt whoever they reach. So do pushes
- * that aren't hits, such as a wind charge's, a fishing rod's or a blast's:
- * they deal no damage themselves.
+ * and a critical or Sharpness one still sparks ({@link #showBlow}); otherwise
+ * a stopped hit leaves its victim as if it never happened. Lava, placed fire,
+ * falling anvils, TNT set off by redstone, and exploding beds and respawn
+ * anchors aren't traced to anyone, so they hurt whoever they reach. So do
+ * pushes that aren't hits, such as a wind charge's, a fishing rod's or a
+ * blast's: they deal no damage themselves.
  */
 final class Attacks implements Listener {
 
@@ -122,7 +123,8 @@ final class Attacks implements Listener {
     /**
      * The sound and sparks of a blow by {@code attacker} that the game would
      * have let land: the knockback sound for a sprinting full-strength blow and
-     * the weak blow's sound for any other, and the sparks of a critical one.
+     * the weak blow's sound for any other, and the sparks of a critical or
+     * Sharpness one.
      * The victim sees and hears nothing else of it.
      */
     private static void showBlow(Player attacker, Player victim) {
@@ -131,11 +133,14 @@ final class Attacks implements Listener {
                 ? Sound.ENTITY_PLAYER_ATTACK_KNOCKBACK
                 : Sound.ENTITY_PLAYER_ATTACK_WEAK;
         attacker.getWorld().playSound(attacker.getLocation(), sound, SoundCategory.PLAYERS, 1, 1);
+        Location chest = victim.getLocation().add(0, victim.getHeight() / 2, 0);
+        double width = victim.getWidth() / 4;
+        double height = victim.getHeight() / 4;
         if (fullStrength && attacker.canCriticalAttack(victim)) {
-            Location chest = victim.getLocation().add(0, victim.getHeight() / 2, 0);
-            double width = victim.getWidth() / 4;
-            double height = victim.getHeight() / 4;
             victim.getWorld().spawnParticle(Particle.CRIT, chest, 48, width, height, width, 0.5);
+        }
+        if (attacker.getInventory().getItemInMainHand().containsEnchantment(Enchantment.SHARPNESS)) {
+            victim.getWorld().spawnParticle(Particle.ENCHANTED_HIT, chest, 48, width, height, width, 0.5);
         }
     }
 
