@@ -87,6 +87,7 @@ jobs:
           echo "sha256=${sha256}" >>"$GITHUB_OUTPUT"
 
       - name: Restore the pinned Geyser jar
+        if: steps.geyser.outputs.sha256 != ''
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/files-by-sha256
@@ -108,15 +109,28 @@ jobs:
           GH_TOKEN: ${{ steps.token.outputs.token }}
           APP_SLUG: ${{ steps.token.outputs.app-slug }}
           OWNER: ${{ github.repository_owner }}
+          SKIP_WAIT: ${{ inputs.skip_wait }}
         run: |
           if git diff --quiet -- artifacts.lock; then
             echo "artifacts.lock is current"
             exit 0
           fi
-          pr="$(gh pr list --head "$BRANCH" --base "$BASE" --state open --json number --jq '.[0].number // empty')"
+          lockout="$(cat "$RUNNER_TEMP/lockout" 2>/dev/null || true)"
+          lockout_prefix="Bump Geyser for Bedrock "
+          open_pr="$(gh pr list --head "$BRANCH" --base "$BASE" --state open \
+            --json number,title --jq '.[0] // empty | "\(.number) \(.title)"')"
+          read -r pr open_title <<<"$open_pr"
+          # A run that finds no lockout, because the lockout ended or
+          # GeyserMC's API didn't answer, would otherwise put the 48-hour pick
+          # over an open lockout PR's build before it merges. Only another
+          # lockout, or a skip_wait dispatch, replaces one.
+          if [[ -n "${pr:-}" && "$open_title" == "$lockout_prefix"* && -z "$lockout" && "$SKIP_WAIT" != true ]]; then
+            echo "keeping the open lockout PR #${pr}"
+            exit 0
+          fi
           # An open PR whose branch already holds this exact lock proposes it;
           # re-queueing auto-merge covers a run that died before queueing it.
-          if [[ -n "$pr" ]] && git fetch --quiet origin "$BRANCH" && git diff --quiet FETCH_HEAD -- artifacts.lock; then
+          if [[ -n "${pr:-}" ]] && git fetch --quiet origin "$BRANCH" && git diff --quiet FETCH_HEAD -- artifacts.lock; then
             echo "$BRANCH already proposes this artifacts.lock"
             gh pr merge "$pr" --auto --squash
             exit 0
@@ -129,7 +143,6 @@ jobs:
           git commit --quiet -m "Bump Bedrock artifacts" -m "$(cat "$RUNNER_TEMP/changes")" -- artifacts.lock
           git push --force origin "HEAD:refs/heads/${BRANCH}"
 
-          lockout="$(cat "$RUNNER_TEMP/lockout" 2>/dev/null || true)"
           deploy="@${OWNER}: once this merges, deploy it with \`apps/app deploy mc-oasis main\` in dbaggott/infrastructure."
           {
             if [[ -n "$lockout" ]]; then
@@ -147,14 +160,15 @@ jobs:
             echo "Opened by .github/workflows/bump-bedrock.yml, and auto-merges once ci-required passes. Merging does not deploy."
           } >"$RUNNER_TEMP/body"
           if [[ -n "$lockout" ]]; then
-            title="Bump Geyser for Bedrock ${lockout}"
+            title="${lockout_prefix}${lockout}"
           else
             title="Bump Geyser, Floodgate and MCXboxBroadcast"
           fi
-          if [[ -n "$pr" ]]; then
+          if [[ -n "${pr:-}" ]]; then
             gh pr edit "$pr" --title "$title" --body-file "$RUNNER_TEMP/body"
-            # The mention in an edited body may not notify; a new comment does.
-            if [[ -n "$lockout" ]]; then gh pr comment "$pr" --body "$deploy"; fi
+            # The mention in an edited body may not notify, so a PR that has
+            # just become a lockout PR gets it as a comment, once.
+            if [[ -n "$lockout" && "$open_title" != "$title" ]]; then gh pr comment "$pr" --body "$deploy"; fi
           else
             gh pr create --head "$BRANCH" --base "$BASE" --title "$title" --body-file "$RUNNER_TEMP/body"
           fi

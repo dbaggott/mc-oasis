@@ -126,13 +126,14 @@ Prism won't enable without NBTAPI, which reads and writes NBT for one set of Min
 Geyser, Floodgate and the MCXboxBroadcast extension are bumped for you: every hour the Bump Bedrock workflow
 opens or updates a PR on `bump/bedrock` when there is a build at least 48 hours old that is newer than the pinned
 one, and the PR merges itself once CI passes. If an extension release fails CI, pin its line back by hand in that
-PR, or the Geyser bump is held back with it. Later runs propose that release again, so this repeats until one
-passes.
+PR, or the Geyser bump is held back with it. The edit lands once CI passes, a few minutes later; a run that
+starts before then puts the line back. Later runs propose that release again, so this repeats until one passes.
 
 When a Bedrock client update locks updated Bedrock players out (GeyserMC reports a Bedrock version the pinned
 Geyser has no codec for) and a Geyser build supports it, the next run takes that build and the newest
 MCXboxBroadcast release without the 48-hour wait. Its PR is titled for the Bedrock version and mentions you with
-the deploy command, since merging doesn't deploy. If the run fails with "lockout detection couldn't run", a jar
+the deploy command, since merging doesn't deploy. Until it merges, a run that finds no lockout, such as one
+where GeyserMC's API doesn't answer, leaves it alone. If the run fails with "lockout detection couldn't run", a jar
 couldn't be fetched or Geyser no longer lists its codecs where `scripts/bump-bedrock.sh` reads them. To take the
 newest builds of all three regardless of age, run the workflow from the Actions tab with `skip_wait` checked.
 

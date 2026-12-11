@@ -24,8 +24,8 @@ shopt -s inherit_errexit
 # Prints one line per artifact it changed and nothing when the lock is already
 # current. --lockout-file writes the Bedrock version a lockout was found for
 # to <path>, and leaves it untouched when there was none. Never moves a line to
-# an older build than it already pins, which a scheduled run would otherwise
-# do the day after a --skip-wait bump.
+# an older build than it already pins, which a run under the 48-hour wait would
+# otherwise do after a bump that skipped it.
 #
 # Jars are read through scripts/cached-fetch.sh, so each is downloaded once per
 # cache. $GEYSER_VERSIONS_API replaces the URL of GeyserMC's answer, for
