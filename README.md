@@ -54,14 +54,15 @@ scripts/
   run-local.sh           builds the image and runs it as a test server on the local network: no allowlist, the given ops and LuckPerms groups
   smoke-test.sh          starts a built image on a throwaway world; checks every plugin and datapack loads and every config setting applies
   hocon-settings-match.py  run by the smoke test: checks each setting in plugins/prism/prism.conf holds in the file Prism runs with
-  bump-bedrock.sh        moves the Geyser, Floodgate and MCXboxBroadcast lines in artifacts.lock to their newest builds at least 48 hours old
+  bump-bedrock.sh        moves the Geyser, Floodgate and MCXboxBroadcast lines in artifacts.lock to their newest builds at least 48 hours old, or sooner on a Bedrock lockout
+  cached-fetch.sh        downloads a file pinned by sha256 into a cache shared by the scripts, and verifies it
   build-pack.sh          zips a resource pack so the same files always give the same bytes
   java-pack.sh           builds resourcepack/, with Dungeons and Taverns' assets added, as oasis-pack-<sha1>.zip and prints the SHA-1
 web/                     the website: a Vite site; its rules page renders plugins/OasisRules/rules.txt
 api/                     the website's API: a parent's request for their child to be let in, as a container-image Lambda
 shared/                  what the site's forms and the API both import, so they agree on every field
 .github/workflows/ci.yml builds and tests every PR; publishes main and dispatched branches (images to ECR, the website to S3)
-.github/workflows/bump-bedrock.yml  daily, runs bump-bedrock.sh and opens or updates an auto-merging PR on bump/bedrock
+.github/workflows/bump-bedrock.yml  hourly, runs bump-bedrock.sh and opens or updates an auto-merging PR on bump/bedrock
 .github/workflows/mirror-lambda-adapter.yml  on dispatch, copies a Lambda Web Adapter release from ECR Public to GHCR for api/Dockerfile
 ```
 
@@ -122,12 +123,18 @@ Minecraft version means moving PacketEvents to a release that supports it.
 
 Prism won't enable without NBTAPI, which reads and writes NBT for one set of Minecraft versions too, so changing the Minecraft version means moving NBTAPI to a release that supports it as well as Prism.
 
-Geyser, Floodgate and the MCXboxBroadcast extension are bumped for you: the Bump Bedrock workflow opens a PR on
-`bump/bedrock` daily when there is a newer build, which merges itself once CI passes. If an extension release
-fails CI, pin its line back by hand in that PR, or the day's Geyser bump is held back with it. The next day's
-run proposes that release again, so this repeats daily until one passes. When a Bedrock
-client update has locked players out before a build is 48 hours old, run it from the Actions tab with
-`skip_wait` checked.
+Geyser, Floodgate and the MCXboxBroadcast extension are bumped for you: every hour the Bump Bedrock workflow
+opens or updates a PR on `bump/bedrock` when there is a build at least 48 hours old that is newer than the pinned
+one, and the PR merges itself once CI passes. If an extension release fails CI, pin its line back by hand in that
+PR, or the Geyser bump is held back with it. Later runs propose that release again, so this repeats until one
+passes.
+
+When a Bedrock client update locks updated Bedrock players out (GeyserMC reports a Bedrock version the pinned
+Geyser has no codec for) and a Geyser build supports it, the next run takes that build and the newest
+MCXboxBroadcast release without the 48-hour wait. Its PR is titled for the Bedrock version and mentions you with
+the deploy command, since merging doesn't deploy. If the run fails with "lockout detection couldn't run", a jar
+couldn't be fetched or Geyser no longer lists its codecs where `scripts/bump-bedrock.sh` reads them. To take the
+newest builds of all three regardless of age, run the workflow from the Actions tab with `skip_wait` checked.
 
 A WorldGuard build fails the Docker build at `scripts/patch-worldguard.py`, which is pinned to the one class it
 rewrites. Check the new class still compiles the delay as the one long 500, then pin the class's new sha256 there.

@@ -3,14 +3,24 @@
 # current, so a Bedrock client update doesn't lock Bedrock players out, or drop
 # the server from consoles' Friends tabs, until someone bumps them by hand.
 #
-# Daily, scripts/bump-bedrock.sh moves their artifacts.lock lines to the newest
-# build at least 48 hours old. The three share the one PR, so an extension
-# release that fails CI holds back that day's Geyser bump too: pin the
-# extension's line back by hand in the PR, each day until a release passes.
-# Any change goes to one PR on `bump/bedrock`, opened or force-pushed fresh
-# off main, and queued to auto-merge once CI passes. A merge is not a deploy:
-# the server runs a new image only after `apps/app deploy mc-oasis main` in
-# dbaggott/infrastructure and a restart.
+# Hourly, scripts/bump-bedrock.sh moves their artifacts.lock lines to the newest
+# build at least 48 hours old, or, when a Bedrock client update has locked
+# players out and a Geyser build ends it, moves Geyser and the extension to
+# their newest builds without the wait (the script's header says how it
+# decides). The three share the one PR, so an extension release that fails CI
+# holds back the Geyser bump too: pin the extension's line back by hand in the
+# PR, again on each run that proposes it, until a release passes. Any change
+# goes to one PR on `bump/bedrock`, opened or force-pushed fresh off main, and
+# queued to auto-merge once CI passes. A lockout PR is titled for the Bedrock
+# version and mentions the repo owner with the deploy command.
+#
+# A merge is not a deploy: the server runs a new image only after
+# `apps/app deploy mc-oasis main` in dbaggott/infrastructure and a restart.
+# That stays manual so that nothing landing on main, from upstream, the bump
+# App or CI, reaches players without a person choosing to deploy it.
+#
+# The pinned Geyser jar, which every run reads for lockout detection, is cached
+# by its sha256, so it is downloaded once per pin rather than hourly.
 #
 # The PR is pushed and opened with a token from a GitHub App installed on this
 # repo alone, because events made with GITHUB_TOKEN start no workflows, so CI
@@ -26,7 +36,7 @@ name: Bump Bedrock
 
 on:
   schedule:
-    - cron: "17 9 * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       skip_wait:
@@ -70,19 +80,34 @@ jobs:
           ref: ${{ env.BASE }}
           token: ${{ steps.token.outputs.token }}
 
+      - name: Find the pinned Geyser jar
+        id: geyser
+        run: |
+          sha256="$(awk 'index($5, "https://download.geysermc.org/v2/projects/geyser/") == 1 { print $4 }' artifacts.lock)"
+          echo "sha256=${sha256}" >>"$GITHUB_OUTPUT"
+
+      - name: Restore the pinned Geyser jar
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/files-by-sha256
+          key: geyser-jar-${{ steps.geyser.outputs.sha256 }}
+
       # GITHUB_TOKEN for reading MCXboxBroadcast's releases: without a token,
       # a hosted runner shares the anonymous rate limit with every job on its IP.
       - name: Rewrite artifacts.lock
         env:
           SKIP_WAIT: ${{ inputs.skip_wait && '--skip-wait' || '' }}
           GITHUB_TOKEN: ${{ github.token }}
+          ARTIFACT_CACHE_DIR: ${{ runner.temp }}/files-by-sha256
         run: |
-          scripts/bump-bedrock.sh ${SKIP_WAIT:+"$SKIP_WAIT"} | tee "$RUNNER_TEMP/changes"
+          scripts/bump-bedrock.sh ${SKIP_WAIT:+"$SKIP_WAIT"} --lockout-file "$RUNNER_TEMP/lockout" \
+            | tee "$RUNNER_TEMP/changes"
 
       - name: Open or update the PR
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
           APP_SLUG: ${{ steps.token.outputs.app-slug }}
+          OWNER: ${{ github.repository_owner }}
         run: |
           if git diff --quiet -- artifacts.lock; then
             echo "artifacts.lock is current"
@@ -104,7 +129,15 @@ jobs:
           git commit --quiet -m "Bump Bedrock artifacts" -m "$(cat "$RUNNER_TEMP/changes")" -- artifacts.lock
           git push --force origin "HEAD:refs/heads/${BRANCH}"
 
+          lockout="$(cat "$RUNNER_TEMP/lockout" 2>/dev/null || true)"
+          deploy="@${OWNER}: once this merges, deploy it with \`apps/app deploy mc-oasis main\` in dbaggott/infrastructure."
           {
+            if [[ -n "$lockout" ]]; then
+              echo "Bedrock ${lockout} locks out Bedrock players who have updated: the pinned Geyser has no codec for it. This takes the newest Geyser build, which has one, and the newest MCXboxBroadcast release without the 48-hour wait."
+              echo
+              echo "$deploy"
+              echo
+            fi
             echo "Moves artifacts.lock to newer Geyser, Floodgate and MCXboxBroadcast builds:"
             echo
             echo '```'
@@ -113,9 +146,16 @@ jobs:
             echo
             echo "Opened by .github/workflows/bump-bedrock.yml, and auto-merges once ci-required passes. Merging does not deploy."
           } >"$RUNNER_TEMP/body"
-          if [[ -n "$pr" ]]; then
-            gh pr edit "$pr" --body-file "$RUNNER_TEMP/body"
+          if [[ -n "$lockout" ]]; then
+            title="Bump Geyser for Bedrock ${lockout}"
           else
-            gh pr create --head "$BRANCH" --base "$BASE" --title "Bump Geyser, Floodgate and MCXboxBroadcast" --body-file "$RUNNER_TEMP/body"
+            title="Bump Geyser, Floodgate and MCXboxBroadcast"
+          fi
+          if [[ -n "$pr" ]]; then
+            gh pr edit "$pr" --title "$title" --body-file "$RUNNER_TEMP/body"
+            # The mention in an edited body may not notify; a new comment does.
+            if [[ -n "$lockout" ]]; then gh pr comment "$pr" --body "$deploy"; fi
+          else
+            gh pr create --head "$BRANCH" --base "$BASE" --title "$title" --body-file "$RUNNER_TEMP/body"
           fi
           gh pr merge "$BRANCH" --auto --squash
