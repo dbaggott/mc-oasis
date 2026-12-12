@@ -24,9 +24,9 @@ import java.util.Set;
 final class Countdown {
 
     static final List<Integer> MARKS = List.of(30, 15, 5, 4, 3, 2, 1, 0, -1, -5, -15, -30);
-    static final Duration GRACE = Duration.ofMinutes(1);
+    private static final Duration GRACE = Duration.ofMinutes(1);
     /** The last mark's distance past the end: a session starting within it continues the block. */
-    static final Duration AFTER_END = Duration.ofMinutes(-MARKS.getLast());
+    private static final Duration AFTER_END = Duration.ofMinutes(-MARKS.getLast());
 
     /** One or more sessions counted down as one, ending when the last ends. */
     record Block(Instant start, Instant end) { }

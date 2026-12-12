@@ -23,7 +23,7 @@ import org.bukkit.plugin.java.JavaPlugin;
  */
 public final class OasisSessions extends JavaPlugin {
 
-    static final String SCHEDULE_URL_VARIABLE = "OASIS_SCHEDULE_URL";
+    private static final String SCHEDULE_URL_VARIABLE = "OASIS_SCHEDULE_URL";
     private static final String DEFAULT_SCHEDULE_URL = "https://www.oasis-smp.com/api/schedule";
     private static final Duration FETCH_TIMEOUT = Duration.ofSeconds(5);
     private static final long TICKS_PER_SECOND = 20;
@@ -67,7 +67,8 @@ public final class OasisSessions extends JavaPlugin {
                 getLogger().info("Fetched the session schedule again");
             }
         } catch (IOException | IllegalArgumentException e) {
-            if (!failing) {
+            // Not while the plugin stops: shutting the client down fails a fetch in progress.
+            if (!failing && isEnabled()) {
                 failing = true;
                 getLogger().warning("Couldn't fetch the session schedule from " + request.uri()
                         + "; counting down from the last one fetched, if any, until a fetch succeeds: " + e);
