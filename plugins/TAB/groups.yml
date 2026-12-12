@@ -1,7 +1,7 @@
 # Every player's tab list name and nametag is their LuckPerms prefix, then
 # their name. The prefixes are the LuckPerms groups' own; a player in several
 # groups gets the one with the highest priority. Staff prefixes apply only
-# while the player is on duty (OasisStaff's /staff).
+# while the player is on duty (OasisStaff's /onduty).
 _DEFAULT_:
   tabprefix: "%luckperms-prefix%"
   tagprefix: "%luckperms-prefix%"

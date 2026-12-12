@@ -1,5 +1,6 @@
 package com.oasissmp.staff;
 
+import com.destroystokyo.paper.event.player.PlayerAdvancementCriterionGrantEvent;
 import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
@@ -18,6 +19,7 @@ import net.luckperms.api.context.ContextConsumer;
 import net.luckperms.api.context.ContextSet;
 import net.luckperms.api.context.ImmutableContextSet;
 import net.luckperms.api.event.user.UserDataRecalculateEvent;
+import org.bukkit.GameMode;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -29,15 +31,18 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
- * {@code /staff onduty} and {@code /staff offduty}, for players with
- * {@value #DUTY_PERMISSION}. Duty decides whether a player's group prefix shows
- * and which of their two sets of {@link Belongings} they have on them. Their
+ * {@code /onduty} and {@code /offduty}, for players with
+ * {@value #DUTY_PERMISSION}. Duty decides whether a player's group prefix shows,
+ * which of their two sets of {@link Belongings} they have on them, and their
+ * game mode: creative on duty, survival off it. On duty they earn no
+ * advancements, so the ones they have stay what they earned off duty. Their
  * permissions are the same either way.
  *
  * <p>A player with the permission is off duty until they go on it, so what they
  * had before they were given it is their off-duty set. Being on duty is saved
  * with the player, so it lasts through leaving and restarts. A player who loses
- * the permission gets their off-duty set back; their on-duty one stays stowed.
+ * the permission gets their off-duty set back, in survival; their on-duty one
+ * stays stowed.
  *
  * <p>LuckPerms gets the {@value #CONTEXT} context, and the staff groups'
  * prefixes apply only where it's {@code on}. It's {@code off} for a player with
@@ -70,9 +75,12 @@ public final class OasisStaff extends JavaPlugin implements Listener {
         luckPerms.getEventBus().subscribe(this, UserDataRecalculateEvent.class,
                 event -> onRecalculate(event.getUser().getUniqueId()));
         getServer().getPluginManager().registerEvents(this, this);
-        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
-                event.registrar().register(staffCommand(),
-                        "Go on or off duty: each has its own inventory and XP, and off duty hides your staff prefix"));
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+            event.registrar().register(dutyCommand("onduty", true),
+                    "Go on duty: creative, with your on-duty inventory and XP, your staff prefix, and no advancements");
+            event.registrar().register(dutyCommand("offduty", false),
+                    "Go off duty: survival, with your off-duty inventory and XP, and no staff prefix");
+        });
         getServer().getOnlinePlayers().forEach(this::applyPermission);
     }
 
@@ -115,10 +123,21 @@ public final class OasisStaff extends JavaPlugin implements Listener {
             setOnDuty(player, false);
             Audience audience = player;
             audience.sendMessage(Component.text(
-                    "You can't be on duty anymore. Your off-duty inventory and XP are back.",
+                    "You can't be on duty anymore. You're in survival, with your off-duty inventory and XP.",
                     NamedTextColor.YELLOW));
         }
         updateContext(player);
+    }
+
+    // Cancelled rather than swapped like belongings: restoring advancements
+    // means awarding them again, which runs their rewards again, and BACAP's
+    // rewards add to its scores and can give items or grant other players
+    // advancements.
+    @EventHandler(ignoreCancelled = true)
+    public void onAdvancementCriterion(PlayerAdvancementCriterionGrantEvent event) {
+        if (isOnDuty(event.getPlayer())) {
+            event.setCancelled(true);
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -138,6 +157,7 @@ public final class OasisStaff extends JavaPlugin implements Listener {
         } else {
             player.getPersistentDataContainer().remove(onDutyKey);
         }
+        player.setGameMode(onDuty ? GameMode.CREATIVE : GameMode.SURVIVAL);
     }
 
     private void updateContext(Player player) {
@@ -161,16 +181,13 @@ public final class OasisStaff extends JavaPlugin implements Listener {
         }
     }
 
-    // Built from fixed words rather than free text, so the game itself answers
-    // a missing or wrong one, in its own words.
-    private LiteralCommandNode<CommandSourceStack> staffCommand() {
-        return Commands.literal("staff")
+    private LiteralCommandNode<CommandSourceStack> dutyCommand(String name, boolean onDuty) {
+        return Commands.literal(name)
                 // Players need the permission even to see the command. The console
                 // doesn't, so it's told why it can't use it rather than that it's unknown.
                 .requires(source -> !(source.getSender() instanceof Player)
                         || source.getSender().hasPermission(DUTY_PERMISSION))
-                .then(Commands.literal("onduty").executes(context -> setDuty(context.getSource(), true)))
-                .then(Commands.literal("offduty").executes(context -> setDuty(context.getSource(), false)))
+                .executes(context -> setDuty(context.getSource(), onDuty))
                 .build();
     }
 
@@ -194,7 +211,8 @@ public final class OasisStaff extends JavaPlugin implements Listener {
         }
         setOnDuty(player, onDuty);
         updateContext(player);
-        sender.sendMessage(Component.text("You're " + duty + " duty, with your " + duty
+        sender.sendMessage(Component.text("You're " + duty + " duty, in "
+                + (onDuty ? "creative" : "survival") + ", with your " + duty
                 + "-duty inventory and XP.", NamedTextColor.GREEN));
         return Command.SINGLE_SUCCESS;
     }

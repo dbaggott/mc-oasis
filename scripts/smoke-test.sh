@@ -615,17 +615,17 @@ for file in "${lp_storage}"/tracks/*.yml; do
 done
 echo "LuckPerms has the repo's groups, ${lp_nodes} nodes, and tracks"
 
-# OasisStaff's /staff is registered, by the console being refused it. Whether
-# going off duty hides a prefix and swaps inventories takes a player, which
-# this can't be.
+# OasisStaff's /onduty and /offduty are registered, by the console being
+# refused them. Whether going off duty hides a prefix, swaps inventories and
+# changes game mode takes a player, which this can't be.
 for duty in onduty offduty; do
-  reply="$(rcon staff "$duty")"
+  reply="$(rcon "$duty")"
   if [[ "$reply" != *"Only a player can go on or off duty."* ]]; then
-    echo "error: /staff ${duty} answered the console with '${reply}'" >&2
+    echo "error: /${duty} answered the console with '${reply}'" >&2
     exit 1
   fi
 done
-echo "/staff registered"
+echo "/onduty and /offduty registered"
 
 # OasisSilence's /silence and /unsilence, from the console, which needs no
 # permission. Silencing one player, and that a silenced player is refused in
