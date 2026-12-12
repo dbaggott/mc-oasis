@@ -421,7 +421,7 @@ code {
   overflow-wrap: anywhere;
 }
 
-/* The Schedule page: ways to add it, then the sessions coming up. */
+/* The Schedule page: ways to add it, then the sessions just past and coming up. */
 .subscribe {
   display: flex;
   flex-wrap: wrap;
@@ -434,7 +434,7 @@ code {
   flex-basis: 100%;
 }
 
-/* The upcoming sessions: a date tile, then the time and what it is. */
+/* The sessions: a date tile, then the time and what it is. */
 .sessions ol {
   list-style: none;
   padding: 0;
@@ -528,6 +528,26 @@ code {
   padding: 0 6px;
   background: var(--gold);
   color: var(--bg-deep);
+}
+
+/* A session that has ended is greyed like a disabled button, by colour rather
+   than opacity: the panel lets the sky through, so opacity would take the date
+   tile below AA contrast. */
+.session-ended .session-date {
+  background: var(--button-dark);
+}
+
+.session-ended .session-time {
+  color: var(--muted);
+  text-shadow: none;
+}
+
+.session-ended .session-description {
+  color: var(--muted);
+}
+
+.session-badge-ended {
+  background: var(--button-light);
 }
 
 .sessions-note {

@@ -3,7 +3,7 @@
 //
 //   GET  /api/                  what is running: the build identity
 //   ANY  /api/ping              200, having read and discarded any body
-//   GET  /api/schedule          the upcoming sessions
+//   GET  /api/schedule          the recently ended and upcoming sessions
 //   POST /api/access-requests   a parent asking for their child to be let in
 //   POST /api/contact           a message from the contact page
 //

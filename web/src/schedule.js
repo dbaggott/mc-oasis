@@ -1,16 +1,21 @@
-// The Schedule page: lists the upcoming sessions from /api/schedule in place of
-// the link to Google's view of the calendar, which stays if they can't be read.
+// The Schedule page: lists the recent and upcoming sessions from /api/schedule
+// in place of the link to Google's view of the calendar, which stays if they
+// can't be read.
 import "./main.js";
 import { sessionRows, zoneName } from "./sessions.js";
 
 const box = document.querySelector(".sessions");
 const fallback = box?.firstElementChild;
 
-function note(text, ...extra) {
+function sessionsNote(...content) {
   const p = document.createElement("p");
   p.className = "sessions-note";
-  p.append(text, ...extra);
-  box.replaceChildren(p);
+  p.append(...content);
+  return p;
+}
+
+function note(...content) {
+  box.replaceChildren(sessionsNote(...content));
 }
 
 function span(className, text) {
@@ -34,31 +39,39 @@ function description(content) {
   return el;
 }
 
+const UNSCHEDULED =
+  "Session times aren't scheduled yet. We'll survey everyone who signs up to find times that work for as many people as possible.";
+
+const rowClass = (row) => (row.ended ? "session session-ended" : row.underway ? "session session-underway" : "session");
+
+function item(row) {
+  const li = document.createElement("li");
+  li.className = rowClass(row);
+  const date = document.createElement("time");
+  date.className = "session-date";
+  date.dateTime = row.date;
+  date.append(span("session-weekday", row.weekday), span("session-day", row.day), span("session-month", row.month));
+  const what = document.createElement("div");
+  what.className = "session-what";
+  what.append(span("session-time", row.time), span("session-title", row.title));
+  if (row.underway) what.append(span("session-badge", "On now"));
+  if (row.ended) what.append(span("session-badge session-badge-ended", "Ended"));
+  if (row.description) what.append(description(row.description));
+  li.append(date, what);
+  return li;
+}
+
 function list({ sessions, timeZone }) {
-  if (sessions.length === 0) {
-    note("Session times aren't scheduled yet. We'll survey everyone who signs up to find times that work for as many people as possible.");
-    return;
+  const rows = sessionRows(sessions, timeZone);
+  const shown = [];
+  if (rows.length > 0) {
+    const ol = document.createElement("ol");
+    ol.append(...rows.map(item));
+    shown.push(ol);
   }
-  const ol = document.createElement("ol");
-  for (const row of sessionRows(sessions, timeZone)) {
-    const li = document.createElement("li");
-    li.className = row.underway ? "session session-underway" : "session";
-    const date = document.createElement("time");
-    date.className = "session-date";
-    date.dateTime = row.date;
-    date.append(span("session-weekday", row.weekday), span("session-day", row.day), span("session-month", row.month));
-    const what = document.createElement("div");
-    what.className = "session-what";
-    what.append(span("session-time", row.time), span("session-title", row.title));
-    if (row.underway) what.append(span("session-badge", "On now"));
-    if (row.description) what.append(description(row.description));
-    li.append(date, what);
-    ol.append(li);
-  }
-  const zone = document.createElement("p");
-  zone.className = "sessions-note";
-  zone.textContent = `Times are ${zoneName(timeZone)}.`;
-  box.replaceChildren(ol, zone);
+  if (rows.every((row) => row.ended)) shown.push(sessionsNote(UNSCHEDULED));
+  if (rows.length > 0) shown.push(sessionsNote(`Times are ${zoneName(timeZone)}.`));
+  box.replaceChildren(...shown);
 }
 
 if (box && fallback) {
