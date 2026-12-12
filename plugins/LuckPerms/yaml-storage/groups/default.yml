@@ -14,6 +14,11 @@
 # groups each player can join.
 #
 # Prism alerts on everyone, ops included: it exempts ops by default.
+#
+# GrimAC's placement checks that Litematica's Easy Place fails don't apply:
+# it places the schematic's block where you point, against air or a face you
+# can't see and without looking at it, and encodes the block's half or facing
+# in the click position. Grim's FarPlace and reach checks still do.
 name: default
 permissions:
 - bukkit.command.plugins:
@@ -36,3 +41,7 @@ permissions:
 - voicechat.listen
 - voicechat.speak
 - svg.vc.group.join
+- grim.exempt.airliquidplace
+- grim.exempt.fabricatedplace
+- grim.exempt.positionplace
+- grim.exempt.rotationplace

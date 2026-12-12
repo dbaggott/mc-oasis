@@ -1199,6 +1199,19 @@ if [[ "$grim_bubble_columns" -lt 1 ]]; then
 fi
 echo "GrimAC counts bubble columns as water"
 
+# Each grim.exempt node the repo grants names a check the image's GrimAC has,
+# by its class name lowercased, which is what Grim names the permission after.
+grim_checks="$(docker run --rm --entrypoint sh "$image" -c \
+  'unzip -l /plugins/GrimAC.jar "ac/grim/grimac/checks/impl/*"' \
+  | sed -n 's|.*/\([A-Za-z]*\)\.class$|\1|p' | tr '[:upper:]' '[:lower:]')"
+for check in $(grep -h -o 'grim\.exempt\.[a-z]*' "${lp_storage}"/groups/*.yml | sed 's/^grim\.exempt\.//'); do
+  if ! grep --quiet --line-regexp --fixed-strings "$check" <<<"$grim_checks"; then
+    echo "error: grim.exempt.${check} names no check the image's GrimAC has" >&2
+    exit 1
+  fi
+done
+echo "Every grim.exempt node names a GrimAC check"
+
 # A LuckPerms group file and an OasisFilter word list file the repo doesn't
 # have, left on the world volume as ones deleted from the repo would be, are
 # gone once the server starts again. MCXboxBroadcast's token cache, which the
