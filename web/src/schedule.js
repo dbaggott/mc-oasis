@@ -69,7 +69,8 @@ function list({ sessions, timeZone }) {
     ol.append(...rows.map(item));
     shown.push(ol);
   }
-  if (rows.every((row) => row.ended)) shown.push(sessionsNote(UNSCHEDULED));
+  if (rows.length === 0) shown.push(sessionsNote(UNSCHEDULED));
+  else if (rows.every((row) => row.ended)) shown.push(sessionsNote("No more sessions are scheduled yet."));
   if (rows.length > 0) shown.push(sessionsNote(`Times are ${zoneName(timeZone)}.`));
   box.replaceChildren(...shown);
 }
