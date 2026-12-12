@@ -22,8 +22,11 @@ trap cleanup EXIT
 
 # Smaller heap than production so the test fits any CI runner. The capability
 # and privilege flags are the ones the server runs with (mc-oasis-run in
-# dbaggott/infrastructure's apps/mc-oasis/bootstrap).
+# dbaggott/infrastructure's apps/mc-oasis/bootstrap). OasisSessions gets a
+# schedule URL nothing answers, so it starts with every fetch failing and the
+# test leaves the real schedule alone.
 docker run --detach --name "$name" --env MEMORY=2G \
+  --env OASIS_SCHEDULE_URL=http://127.0.0.1:9/schedule \
   --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID \
   --security-opt no-new-privileges \
   "$image" >/dev/null
