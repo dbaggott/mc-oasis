@@ -1199,17 +1199,19 @@ if [[ "$grim_bubble_columns" -lt 1 ]]; then
 fi
 echo "GrimAC counts bubble columns as water"
 
-# Each grim.exempt node the repo grants names a check the image's GrimAC has,
-# by its class name lowercased, which is what Grim names the permission after.
+# Each grim.exempt node the repo grants names a check the image's GrimAC has.
+# Grim names the permission after a check's name lowercased; its check classes
+# are named the same, so the class names stand in for it.
 grim_checks="$(docker run --rm --entrypoint sh "$image" -c \
   'unzip -l /plugins/GrimAC.jar "ac/grim/grimac/checks/impl/*"' \
-  | sed -n 's|.*/\([A-Za-z]*\)\.class$|\1|p' | tr '[:upper:]' '[:lower:]')"
-for check in $(grep -h -o 'grim\.exempt\.[a-z]*' "${lp_storage}"/groups/*.yml | sed 's/^grim\.exempt\.//'); do
+  | sed -n 's|.*/\([A-Za-z0-9_]*\)\.class$|\1|p' | tr '[:upper:]' '[:lower:]')" \
+  || { echo "error: can't list the checks in the image's GrimAC.jar" >&2; exit 1; }
+while read -r check; do
   if ! grep --quiet --line-regexp --fixed-strings "$check" <<<"$grim_checks"; then
     echo "error: grim.exempt.${check} names no check the image's GrimAC has" >&2
     exit 1
   fi
-done
+done < <(grep -h -o 'grim\.exempt\.[a-z0-9_]*' "${lp_storage}"/groups/*.yml | sed 's/^grim\.exempt\.//')
 echo "Every grim.exempt node names a GrimAC check"
 
 # A LuckPerms group file and an OasisFilter word list file the repo doesn't

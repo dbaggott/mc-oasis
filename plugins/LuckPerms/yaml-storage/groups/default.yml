@@ -15,10 +15,11 @@
 #
 # Prism alerts on everyone, ops included: it exempts ops by default.
 #
-# GrimAC's placement checks that Litematica's Easy Place fails don't apply:
-# it places the schematic's block where you point, against air or a face you
-# can't see and without looking at it, and encodes the block's half or facing
-# in the click position. Grim's FarPlace and reach checks still do.
+# GrimAC's placement checks that Litematica's Easy Place fails don't apply to
+# anyone, a hacked client's airplace or scaffold included: Easy Place puts the
+# schematic's block where you point, against air or a face you can't see and
+# without looking at it, and encodes the block's half or facing in the click
+# position. Grim's FarPlace check still limits how far away a block is placed.
 name: default
 permissions:
 - bukkit.command.plugins:
