@@ -32,6 +32,7 @@ test("a session is dated and timed where it happens, not where the visitor is", 
       title: "Oasis Minecraft",
       description: null,
       underway: false,
+      ended: false,
     },
   );
 });
@@ -53,6 +54,34 @@ test("a session is under way from its start until its end", () => {
   assert.equal(underway("2026-11-03T00:29:59Z"), true);
   assert.equal(underway("2026-11-03T00:30:00Z"), false);
   assert.equal(sessionRows([session], zone)[0].description, "<b>d</b>");
+});
+
+test("a session has ended from its end on", () => {
+  const session = { start: "2026-11-02T23:00:00.000Z", end: "2026-11-03T00:30:00.000Z", title: "t", description: null };
+  const ended = (now) => sessionRows([session], zone, new Date(now))[0].ended;
+  assert.equal(ended("2026-11-03T00:29:59Z"), false);
+  assert.equal(ended("2026-11-03T00:30:00Z"), true);
+});
+
+test("rows keep the order the sessions were given in", () => {
+  const session = (start, end, title) => ({ start, end, allDay: false, title, description: null });
+  const rows = sessionRows(
+    [
+      session("2026-11-02T23:00:00.000Z", "2026-11-03T00:30:00.000Z", "ended"),
+      session("2026-11-01T23:00:00.000Z", "2026-11-05T00:30:00.000Z", "under way"),
+      session("2026-11-04T23:00:00.000Z", "2026-11-05T00:30:00.000Z", "upcoming"),
+    ],
+    zone,
+    new Date("2026-11-03T12:00:00Z"),
+  );
+  assert.deepEqual(
+    rows.map(({ title, ended, underway }) => ({ title, ended, underway })),
+    [
+      { title: "ended", ended: true, underway: false },
+      { title: "under way", ended: false, underway: true },
+      { title: "upcoming", ended: false, underway: false },
+    ],
+  );
 });
 
 test("the zone is named as people say it", () => {

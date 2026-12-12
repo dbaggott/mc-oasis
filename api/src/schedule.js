@@ -1,5 +1,6 @@
-// The upcoming sessions, read from the calendar's public iCalendar feed. Google
-// serves the feed without CORS headers, so a browser can't read it itself.
+// The recent and upcoming sessions, read from the calendar's public iCalendar
+// feed. Google serves the feed without CORS headers, so a browser can't read it
+// itself.
 import ICAL from "ical.js";
 import { TIME_ZONE } from "../../shared/calendar.js";
 
@@ -8,20 +9,25 @@ import { TIME_ZONE } from "../../shared/calendar.js";
 export const SESSIONS_SHOWN = 12;
 export const HORIZON_DAYS = 365;
 
+// How long a session stays listed after it ends, so a visitor just after it,
+// and a server restarted since, can still find it.
+export const RECENT_HOURS = 12;
+
 // Each request re-reads the feed at most this often, so a moved session shows
 // within minutes while a busy page costs Google one fetch per instance.
 export const FEED_MAX_AGE_MS = 5 * 60 * 1000;
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 
-// The first `limit` sessions in `ics` that have not ended by `from` and start
-// before `until`, in start order: each repeating event expanded into its
+// The sessions in `ics` that have not ended by `from` and start before
+// `until`, in start order: each repeating event expanded into its
 // occurrences, with any occurrence the calendar moved or cancelled taken as it
 // now stands.
 //
 // An all-day event, or a time given with no zone, is read in TIME_ZONE: the
 // day or the hour where the sessions happen.
-export function upcomingSessions(ics, { from, until, limit }) {
+export function sessionsBetween(ics, { from, until }) {
   const calendar = new ICAL.Component(ICAL.parse(ics));
   const zone = calendar.getTimeZoneByID(TIME_ZONE) ?? ICAL.Timezone.utcTimezone;
   const instant = (time) => {
@@ -42,9 +48,8 @@ export function upcomingSessions(ics, { from, until, limit }) {
   for (const vevent of vevents) {
     if (vevent.hasProperty("recurrence-id")) continue;
     const event = new ICAL.Event(vevent, { exceptions: exceptions.get(vevent.getFirstPropertyValue("uid")) ?? [] });
-    const found = sessions.length;
     for (const occurrence of occurrences(event)) {
-      if (instant(occurrence) >= until || sessions.length - found === limit) break;
+      if (instant(occurrence) >= until) break;
       const { item, startDate, endDate } = event.getOccurrenceDetails(occurrence);
       if (item.component.getFirstPropertyValue("status") === "CANCELLED") continue;
       const start = instant(startDate);
@@ -60,7 +65,7 @@ export function upcomingSessions(ics, { from, until, limit }) {
       });
     }
   }
-  return sessions.sort((a, b) => a.start.localeCompare(b.start)).slice(0, limit);
+  return sessions.sort((a, b) => a.start.localeCompare(b.start));
 }
 
 // When an event happens as its calendar first set it: once, or each time its
@@ -74,14 +79,16 @@ function* occurrences(event) {
   for (let next = expansion.next(); next; next = expansion.next()) yield next;
 }
 
-// The upcoming sessions as of each call, from a feed re-fetched once it is
+// The sessions as of each call: those that ended in the last RECENT_HOURS,
+// then the upcoming ones, each in start order. Only the upcoming ones count
+// against SESSIONS_SHOWN. They come from a feed re-fetched once it is
 // older than FEED_MAX_AGE_MS. When a re-fetch fails the last good copy stands
 // in until the next try; with none, the call throws.
 export function scheduleReader({ fetchFeed, now = Date.now }) {
   let feed = null;
   let fetchedAt = -Infinity;
 
-  return async function upcoming() {
+  return async function sessions() {
     const at = now();
     if (at - fetchedAt >= FEED_MAX_AGE_MS) {
       try {
@@ -95,11 +102,13 @@ export function scheduleReader({ fetchFeed, now = Date.now }) {
         console.error("schedule feed fetch failed; serving the last copy:", err?.name || "error");
       }
     }
-    return upcomingSessions(feed, {
-      from: new Date(at),
+    const sessions = sessionsBetween(feed, {
+      from: new Date(at - RECENT_HOURS * HOUR),
       until: new Date(at + HORIZON_DAYS * DAY),
-      limit: SESSIONS_SHOWN,
     });
+    const ended = sessions.filter((session) => Date.parse(session.end) <= at);
+    const upcoming = sessions.filter((session) => Date.parse(session.end) > at);
+    return [...ended, ...upcoming.slice(0, SESSIONS_SHOWN)];
   };
 }
 

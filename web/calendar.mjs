@@ -35,7 +35,7 @@ export function scheduleHtml(id = CALENDAR_ID) {
     `<button class="mc-button mc-button-small" type="button" data-copy="${escape(url.ics)}">Copy address</button>`,
     `<p class="address-value address-long" hidden><code>${escape(url.ics)}</code></p>`,
     "</div>",
-    "<h2>Upcoming sessions</h2>",
+    "<h2>Sessions</h2>",
     '<div class="sessions">',
     // What a visitor without scripts keeps; src/schedule.js replaces it.
     `<p class="sessions-note"><a href="${escape(url.page)}" target="_blank" rel="noopener">See the sessions on Google Calendar</a></p>`,

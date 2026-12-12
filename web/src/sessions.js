@@ -1,5 +1,5 @@
-// The upcoming sessions as the Schedule page lists them: each one's day and
-// time where it happens, whatever zone the visitor is in.
+// The sessions as the Schedule page lists them, in the order the API gives:
+// each one's day and time where it happens, whatever zone the visitor is in.
 export function sessionRows(sessions, timeZone, now = new Date()) {
   const part = (options) => new Intl.DateTimeFormat("en-US", { timeZone, ...options });
   const weekday = part({ weekday: "short" });
@@ -23,6 +23,7 @@ export function sessionRows(sessions, timeZone, now = new Date()) {
       title,
       description,
       underway: from <= now && now < to,
+      ended: to <= now,
     };
   });
 }
