@@ -716,7 +716,7 @@ echo "/rules registered"
 # one of the server's own (/tp). It lists neither a namespaced label nor
 # /commands itself. Which ones a player is shown takes a player.
 reply="$(rcon commands | sed 's/\x1b\[[0-9;]*m//g')"
-for command in ban egg end endersee graves "grim spectate" invsee locatorbar mute pvp rules silence staff technoblade tp unsilence; do
+for command in ban egg end endersee graves "grim spectate" invsee locatorbar mute offduty onduty pvp rules silence technoblade tp unsilence; do
   if [[ "$reply" != *"/${command} - "* ]]; then
     echo "error: /commands didn't list /${command}: '${reply}'" >&2
     exit 1

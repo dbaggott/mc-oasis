@@ -2,7 +2,7 @@ name: OasisStaff
 version: 1.0.0
 main: com.oasissmp.staff.OasisStaff
 api-version: '26.3'
-description: Gives staff an on-duty and an off-duty inventory, creative on duty and survival off it, no advancements on duty, and hides their group's prefix off duty
+description: Gives staff an on-duty and an off-duty inventory, creative on duty and survival off it, keeps on-duty play out of advancements, statistics and scores, and hides their group's prefix off duty
 depend: [LuckPerms]
 permissions:
   oasisstaff.duty:
