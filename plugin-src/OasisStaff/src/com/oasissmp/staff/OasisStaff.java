@@ -32,7 +32,6 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.player.PlayerStatisticIncrementEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -41,8 +40,8 @@ import org.bukkit.plugin.java.JavaPlugin;
  * {@value #DUTY_PERMISSION}. Duty decides whether a player's group prefix shows,
  * which of their two sets of {@link Belongings} they have on them, and their
  * game mode: creative on duty, survival off it. On duty they earn no
- * advancements and their statistics don't count, so their advancements, and
- * the scores datapacks keep from statistics, stay what they earned off duty.
+ * advancements, and their {@link Tallies} are put back as they come off, so
+ * their advancements, statistics and scores stay what they earned off duty.
  * A player who goes off duty in the air takes no damage from the fall. Their
  * permissions are the same either way.
  *
@@ -64,6 +63,7 @@ public final class OasisStaff extends JavaPlugin implements Listener {
 
     private NamespacedKey onDutyKey;
     private Belongings belongings;
+    private Tallies tallies;
     private LuckPerms luckPerms;
     private final DutyContext dutyContext = new DutyContext();
     // Online players whose context is off. LuckPerms reads it off the main
@@ -76,6 +76,7 @@ public final class OasisStaff extends JavaPlugin implements Listener {
     public void onEnable() {
         onDutyKey = new NamespacedKey(this, "on_duty");
         belongings = new Belongings(this);
+        tallies = new Tallies(this);
         luckPerms = getServer().getServicesManager().load(LuckPerms.class);
         if (luckPerms == null) {
             throw new IllegalStateException("LuckPerms' API isn't registered");
@@ -139,20 +140,11 @@ public final class OasisStaff extends JavaPlugin implements Listener {
         updateContext(player);
     }
 
-    // Cancelled rather than swapped like belongings: restoring advancements
-    // means awarding them again, which runs their rewards again, and BACAP's
-    // rewards add to its scores and can give items or grant other players
-    // advancements.
+    // Cancelled rather than put back like tallies: undoing an advancement
+    // can't undo its rewards, and BACAP's add to its scores, give items and
+    // can grant other players advancements.
     @EventHandler(ignoreCancelled = true)
     public void onAdvancementCriterion(PlayerAdvancementCriterionGrantEvent event) {
-        if (isOnDuty(event.getPlayer())) {
-            event.setCancelled(true);
-        }
-    }
-
-    // Statistics too: BACAP grants some advancements from scores it keeps on them.
-    @EventHandler(ignoreCancelled = true)
-    public void onStatistic(PlayerStatisticIncrementEvent event) {
         if (isOnDuty(event.getPlayer())) {
             event.setCancelled(true);
         }
@@ -192,11 +184,15 @@ public final class OasisStaff extends JavaPlugin implements Listener {
 
     // Only for a change of duty: each call swaps the player's belongings.
     private void setOnDuty(Player player, boolean onDuty) {
+        if (onDuty) {
+            tallies.record(player);
+        }
         belongings.swap(player);
         if (onDuty) {
             player.getPersistentDataContainer().set(onDutyKey, PersistentDataType.BOOLEAN, true);
         } else {
             player.getPersistentDataContainer().remove(onDutyKey);
+            tallies.restore(player);
         }
         player.setGameMode(onDuty ? GameMode.CREATIVE : GameMode.SURVIVAL);
         if (!onDuty && !onGround(player)) {
