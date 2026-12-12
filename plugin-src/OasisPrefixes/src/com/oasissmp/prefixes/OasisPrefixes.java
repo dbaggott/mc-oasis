@@ -21,7 +21,7 @@ import org.bukkit.plugin.java.JavaPlugin;
  *
  * <p>The display name is set on joining and again whenever the prefix can
  * change: LuckPerms recalculating the player's data, or their contexts
- * changing, as going on or off duty (OasisStaff's /staff) changes them.
+ * changing, as going on or off duty (OasisStaff's /onduty and /offduty) changes them.
  */
 public final class OasisPrefixes extends JavaPlugin implements Listener {
 

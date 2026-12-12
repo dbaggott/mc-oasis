@@ -1,11 +1,13 @@
 package com.oasissmp.staff;
 
+import com.destroystokyo.paper.event.player.PlayerAdvancementCriterionGrantEvent;
 import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -18,26 +20,36 @@ import net.luckperms.api.context.ContextConsumer;
 import net.luckperms.api.context.ContextSet;
 import net.luckperms.api.context.ImmutableContextSet;
 import net.luckperms.api.event.user.UserDataRecalculateEvent;
+import org.bukkit.GameMode;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
- * {@code /staff onduty} and {@code /staff offduty}, for players with
- * {@value #DUTY_PERMISSION}. Duty decides whether a player's group prefix shows
- * and which of their two sets of {@link Belongings} they have on them. Their
+ * {@code /onduty} and {@code /offduty}, for players with
+ * {@value #DUTY_PERMISSION}. Duty decides whether a player's group prefix shows,
+ * which of their two sets of {@link Belongings} they have on them, and their
+ * game mode: creative on duty, survival off it. On duty they earn no
+ * advancements, and their {@link Tallies} are put back as they come off, so
+ * their advancements, statistics and scores stay what they earned off duty.
+ * A player who goes off duty in the air takes no damage from the fall. Their
  * permissions are the same either way.
  *
  * <p>A player with the permission is off duty until they go on it, so what they
  * had before they were given it is their off-duty set. Being on duty is saved
  * with the player, so it lasts through leaving and restarts. A player who loses
- * the permission gets their off-duty set back; their on-duty one stays stowed.
+ * the permission gets their off-duty set back, in survival; their on-duty one
+ * stays stowed.
  *
  * <p>LuckPerms gets the {@value #CONTEXT} context, and the staff groups'
  * prefixes apply only where it's {@code on}. It's {@code off} for a player with
@@ -51,16 +63,20 @@ public final class OasisStaff extends JavaPlugin implements Listener {
 
     private NamespacedKey onDutyKey;
     private Belongings belongings;
+    private Tallies tallies;
     private LuckPerms luckPerms;
     private final DutyContext dutyContext = new DutyContext();
     // Online players whose context is off. LuckPerms reads it off the main
     // thread, where a player's saved data can't be.
     private final Set<UUID> contextOff = ConcurrentHashMap.newKeySet();
+    // Online players who went off duty in the air and haven't landed.
+    private final Set<UUID> landing = new HashSet<>();
 
     @Override
     public void onEnable() {
         onDutyKey = new NamespacedKey(this, "on_duty");
         belongings = new Belongings(this);
+        tallies = new Tallies(this);
         luckPerms = getServer().getServicesManager().load(LuckPerms.class);
         if (luckPerms == null) {
             throw new IllegalStateException("LuckPerms' API isn't registered");
@@ -70,9 +86,12 @@ public final class OasisStaff extends JavaPlugin implements Listener {
         luckPerms.getEventBus().subscribe(this, UserDataRecalculateEvent.class,
                 event -> onRecalculate(event.getUser().getUniqueId()));
         getServer().getPluginManager().registerEvents(this, this);
-        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
-                event.registrar().register(staffCommand(),
-                        "Go on or off duty: each has its own inventory and XP, and off duty hides your staff prefix"));
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+            event.registrar().register(dutyCommand("onduty", true),
+                    "Go on duty: creative, with your on-duty inventory and XP, your staff prefix, and no advancements");
+            event.registrar().register(dutyCommand("offduty", false),
+                    "Go off duty: survival, with your off-duty inventory and XP, and no staff prefix");
+        });
         getServer().getOnlinePlayers().forEach(this::applyPermission);
     }
 
@@ -115,15 +134,48 @@ public final class OasisStaff extends JavaPlugin implements Listener {
             setOnDuty(player, false);
             Audience audience = player;
             audience.sendMessage(Component.text(
-                    "You can't be on duty anymore. Your off-duty inventory and XP are back.",
+                    "You can't be on duty anymore. You're in survival, with your off-duty inventory and XP.",
                     NamedTextColor.YELLOW));
         }
         updateContext(player);
     }
 
+    // Cancelled rather than put back like tallies: undoing an advancement
+    // can't undo its rewards, and BACAP's add to its scores, give items and
+    // can grant other players advancements.
+    @EventHandler(ignoreCancelled = true)
+    public void onAdvancementCriterion(PlayerAdvancementCriterionGrantEvent event) {
+        if (isOnDuty(event.getPlayer())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onFall(EntityDamageEvent event) {
+        if (event.getCause() == DamageCause.FALL && landing.remove(event.getEntity().getUniqueId())) {
+            event.setCancelled(true);
+        }
+    }
+
+    // A tick after touching down, so landing's own fall damage still finds them.
+    // Landing in water or on a ladder takes none, and leaves them here till then.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onMove(PlayerMoveEvent event) {
+        Player player = event.getPlayer();
+        if (landing.contains(player.getUniqueId()) && onGround(player)) {
+            getServer().getScheduler().runTask(this, () -> landing.remove(player.getUniqueId()));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onDeath(PlayerDeathEvent event) {
+        landing.remove(event.getPlayer().getUniqueId());
+    }
+
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
         contextOff.remove(event.getPlayer().getUniqueId());
+        landing.remove(event.getPlayer().getUniqueId());
     }
 
     private boolean isOnDuty(Player player) {
@@ -132,12 +184,27 @@ public final class OasisStaff extends JavaPlugin implements Listener {
 
     // Only for a change of duty: each call swaps the player's belongings.
     private void setOnDuty(Player player, boolean onDuty) {
+        if (onDuty) {
+            tallies.record(player);
+        }
         belongings.swap(player);
         if (onDuty) {
             player.getPersistentDataContainer().set(onDutyKey, PersistentDataType.BOOLEAN, true);
         } else {
             player.getPersistentDataContainer().remove(onDutyKey);
+            tallies.restore(player);
         }
+        player.setGameMode(onDuty ? GameMode.CREATIVE : GameMode.SURVIVAL);
+        if (!onDuty && !onGround(player)) {
+            landing.add(player.getUniqueId());
+        }
+    }
+
+    // Deprecated because the client reports it, so a modified one can lie; that
+    // only spares its own player a fall.
+    @SuppressWarnings("deprecation")
+    private static boolean onGround(Player player) {
+        return player.isOnGround();
     }
 
     private void updateContext(Player player) {
@@ -161,16 +228,13 @@ public final class OasisStaff extends JavaPlugin implements Listener {
         }
     }
 
-    // Built from fixed words rather than free text, so the game itself answers
-    // a missing or wrong one, in its own words.
-    private LiteralCommandNode<CommandSourceStack> staffCommand() {
-        return Commands.literal("staff")
+    private LiteralCommandNode<CommandSourceStack> dutyCommand(String name, boolean onDuty) {
+        return Commands.literal(name)
                 // Players need the permission even to see the command. The console
                 // doesn't, so it's told why it can't use it rather than that it's unknown.
                 .requires(source -> !(source.getSender() instanceof Player)
                         || source.getSender().hasPermission(DUTY_PERMISSION))
-                .then(Commands.literal("onduty").executes(context -> setDuty(context.getSource(), true)))
-                .then(Commands.literal("offduty").executes(context -> setDuty(context.getSource(), false)))
+                .executes(context -> setDuty(context.getSource(), onDuty))
                 .build();
     }
 
@@ -194,7 +258,8 @@ public final class OasisStaff extends JavaPlugin implements Listener {
         }
         setOnDuty(player, onDuty);
         updateContext(player);
-        sender.sendMessage(Component.text("You're " + duty + " duty, with your " + duty
+        sender.sendMessage(Component.text("You're " + duty + " duty, in "
+                + (onDuty ? "creative" : "survival") + ", with your " + duty
                 + "-duty inventory and XP.", NamedTextColor.GREEN));
         return Command.SINGLE_SUCCESS;
     }

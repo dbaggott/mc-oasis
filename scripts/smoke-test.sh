@@ -618,17 +618,17 @@ for file in "${lp_storage}"/tracks/*.yml; do
 done
 echo "LuckPerms has the repo's groups, ${lp_nodes} nodes, and tracks"
 
-# OasisStaff's /staff is registered, by the console being refused it. Whether
-# going off duty hides a prefix and swaps inventories takes a player, which
-# this can't be.
+# OasisStaff's /onduty and /offduty are registered, by the console being
+# refused them. Whether going off duty hides a prefix, swaps inventories and
+# changes game mode takes a player, which this can't be.
 for duty in onduty offduty; do
-  reply="$(rcon staff "$duty")"
+  reply="$(rcon "$duty")"
   if [[ "$reply" != *"Only a player can go on or off duty."* ]]; then
-    echo "error: /staff ${duty} answered the console with '${reply}'" >&2
+    echo "error: /${duty} answered the console with '${reply}'" >&2
     exit 1
   fi
 done
-echo "/staff registered"
+echo "/onduty and /offduty registered"
 
 # OasisSilence's /silence and /unsilence, from the console, which needs no
 # permission. Silencing one player, and that a silenced player is refused in
@@ -719,7 +719,7 @@ echo "/rules registered"
 # one of the server's own (/tp). It lists neither a namespaced label nor
 # /commands itself. Which ones a player is shown takes a player.
 reply="$(rcon commands | sed 's/\x1b\[[0-9;]*m//g')"
-for command in ban egg end endersee graves "grim spectate" invsee locatorbar mute pvp rules silence staff technoblade tp unsilence; do
+for command in ban egg end endersee graves "grim spectate" invsee locatorbar mute offduty onduty pvp rules silence technoblade tp unsilence; do
   if [[ "$reply" != *"/${command} - "* ]]; then
     echo "error: /commands didn't list /${command}: '${reply}'" >&2
     exit 1
