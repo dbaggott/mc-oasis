@@ -7,6 +7,7 @@ import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -25,8 +26,13 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerStatisticIncrementEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -35,7 +41,9 @@ import org.bukkit.plugin.java.JavaPlugin;
  * {@value #DUTY_PERMISSION}. Duty decides whether a player's group prefix shows,
  * which of their two sets of {@link Belongings} they have on them, and their
  * game mode: creative on duty, survival off it. On duty they earn no
- * advancements, so the ones they have stay what they earned off duty. Their
+ * advancements and their statistics don't count, so their advancements, and
+ * the scores datapacks keep from statistics, stay what they earned off duty.
+ * A player who goes off duty in the air takes no damage from the fall. Their
  * permissions are the same either way.
  *
  * <p>A player with the permission is off duty until they go on it, so what they
@@ -61,6 +69,8 @@ public final class OasisStaff extends JavaPlugin implements Listener {
     // Online players whose context is off. LuckPerms reads it off the main
     // thread, where a player's saved data can't be.
     private final Set<UUID> contextOff = ConcurrentHashMap.newKeySet();
+    // Online players who went off duty in the air and haven't landed.
+    private final Set<UUID> landing = new HashSet<>();
 
     @Override
     public void onEnable() {
@@ -140,9 +150,40 @@ public final class OasisStaff extends JavaPlugin implements Listener {
         }
     }
 
+    // Statistics too: BACAP grants some advancements from scores it keeps on them.
+    @EventHandler(ignoreCancelled = true)
+    public void onStatistic(PlayerStatisticIncrementEvent event) {
+        if (isOnDuty(event.getPlayer())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onFall(EntityDamageEvent event) {
+        if (event.getCause() == DamageCause.FALL && landing.remove(event.getEntity().getUniqueId())) {
+            event.setCancelled(true);
+        }
+    }
+
+    // A tick after touching down, so landing's own fall damage still finds them.
+    // Landing in water or on a ladder takes none, and leaves them here till then.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onMove(PlayerMoveEvent event) {
+        Player player = event.getPlayer();
+        if (landing.contains(player.getUniqueId()) && onGround(player)) {
+            getServer().getScheduler().runTask(this, () -> landing.remove(player.getUniqueId()));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onDeath(PlayerDeathEvent event) {
+        landing.remove(event.getPlayer().getUniqueId());
+    }
+
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
         contextOff.remove(event.getPlayer().getUniqueId());
+        landing.remove(event.getPlayer().getUniqueId());
     }
 
     private boolean isOnDuty(Player player) {
@@ -158,6 +199,16 @@ public final class OasisStaff extends JavaPlugin implements Listener {
             player.getPersistentDataContainer().remove(onDutyKey);
         }
         player.setGameMode(onDuty ? GameMode.CREATIVE : GameMode.SURVIVAL);
+        if (!onDuty && !onGround(player)) {
+            landing.add(player.getUniqueId());
+        }
+    }
+
+    // Deprecated because the client reports it, so a modified one can lie; that
+    // only spares its own player a fall.
+    @SuppressWarnings("deprecation")
+    private static boolean onGround(Player player) {
+        return player.isOnGround();
     }
 
     private void updateContext(Player player) {
