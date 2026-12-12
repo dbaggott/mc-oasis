@@ -1,0 +1,5 @@
+name: OasisSessions
+version: 1.0.0
+main: com.oasissmp.sessions.OasisSessions
+api-version: '26.3'
+description: Counts down to the end of the scheduled session in chat, from the website's schedule
