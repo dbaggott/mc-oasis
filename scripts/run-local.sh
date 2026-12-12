@@ -20,6 +20,9 @@ set -euo pipefail
 #   --volume <name>        Docker volume holding the world (default mc-oasis-local)
 #   --memory <size>        server heap (default 4G; production runs 6G)
 #   --lan-ip <address>     this machine's LAN address (default: en0's, then en1's)
+#   --schedule-url <url>   where OasisSessions reads the session schedule (default
+#                          the website's /api/schedule). From the container, this
+#                          machine is host.docker.internal.
 #
 # Example, an owner on a world on production's seed:
 #   scripts/run-local.sh --seed <seed> --op <you> --group owner=<you>
@@ -40,6 +43,7 @@ seed=""
 volume=mc-oasis-local
 memory=4G
 lan_ip=""
+schedule_url=""
 ops=()
 memberships=()
 while (($#)); do
@@ -51,6 +55,7 @@ while (($#)); do
     --volume) volume="$2" ;;
     --memory) memory="$2" ;;
     --lan-ip) lan_ip="$2" ;;
+    --schedule-url) schedule_url="$2" ;;
     *) usage ;;
   esac
   shift 2
@@ -128,6 +133,7 @@ docker run --detach --interactive --tty --rm --name "$name" \
   --env ENABLE_AUTOSTOP=false \
   --env CREATE_CONSOLE_IN_PIPE=true \
   ${seed:+--env SEED="$seed"} \
+  ${schedule_url:+--env OASIS_SCHEDULE_URL="$schedule_url"} \
   --env RESOURCE_PACK="$pack_url" \
   "$image" >/dev/null
 
