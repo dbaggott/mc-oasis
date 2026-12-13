@@ -1,0 +1,8 @@
+# Players taking part in an event, for as long as they're in this group. Their
+# play doesn't count, as staff's doesn't on duty: they earn no advancements, and
+# on leaving the group OasisStaff puts their statistics and scores back to what
+# they were as they joined it. Given alongside a player's own group, with
+# `lp user <player> parent add event`.
+name: event
+permissions:
+- oasisstaff.untracked
