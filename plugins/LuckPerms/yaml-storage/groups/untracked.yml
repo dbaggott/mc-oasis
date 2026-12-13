@@ -1,0 +1,8 @@
+# Plays without their play counting, for as long as they're in this group:
+# OasisStaff stops them earning advancements and puts their statistics and
+# scores back to what they were when they joined it, as it does for staff on
+# duty. Given alongside a player's own group, with
+# `lp user <player> parent add untracked`.
+name: untracked
+permissions:
+- oasisstaff.untracked
