@@ -37,8 +37,7 @@ final class Tallies {
     private final List<Counter> counters = new ArrayList<>();
 
     Tallies(Plugin plugin) {
-        // Named from when only duty stopped play counting; renaming it would
-        // lose the records of players on duty now.
+        // Saved records are under this key, whatever stopped the play counting.
         recordKey = new NamespacedKey(plugin, "off_duty_tallies");
         statisticsKey = new NamespacedKey(plugin, "statistics");
         scoresKey = new NamespacedKey(plugin, "scores");

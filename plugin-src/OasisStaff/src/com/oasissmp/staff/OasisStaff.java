@@ -47,13 +47,14 @@ import org.bukkit.plugin.java.JavaPlugin;
  * {@value #UNTRACKED_PERMISSION}: they earn no advancements, and their
  * {@link Tallies} are put back once neither holds, so their advancements,
  * statistics and scores stay what they earned when their play counted.
+ * Gaining or losing {@value #UNTRACKED_PERMISSION} takes effect as LuckPerms
+ * recalculates the player, or as they next join.
  *
  * <p>A player with the permission is off duty until they go on it, so what they
  * had before they were given it is their off-duty set. Being on duty is saved
  * with the player, so it lasts through leaving and restarts. A player who loses
  * the permission gets their off-duty set back, in survival; their on-duty one
- * stays stowed. Gaining or losing {@value #UNTRACKED_PERMISSION} takes effect
- * as LuckPerms recalculates the player, or as they next join.
+ * stays stowed.
  *
  * <p>LuckPerms gets the {@value #CONTEXT} context, and the staff groups'
  * prefixes apply only where it's {@code on}. It's {@code off} for a player with
