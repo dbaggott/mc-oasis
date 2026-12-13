@@ -26,6 +26,8 @@ import org.bukkit.scoreboard.Scoreboard;
  * all but dummy, trigger and read-only ones such as health. Recorded as the
  * player's play stops counting and put back as it starts again, so nothing
  * that reads them counts the play between. BACAP grants advancements from both.
+ * The statistic of time since the player last slept is left as it is: it's the
+ * game's own state, and putting it back would bring phantoms they'd slept off.
  *
  * <p>The record is saved with the player.
  */
@@ -42,6 +44,9 @@ final class Tallies {
         statisticsKey = new NamespacedKey(plugin, "statistics");
         scoresKey = new NamespacedKey(plugin, "scores");
         for (Statistic statistic : Registry.STATISTIC) {
+            if (statistic == Statistic.TIME_SINCE_REST) {
+                continue;
+            }
             String id = statistic.getKey().asString();
             switch (statistic.getType()) {
                 case UNTYPED -> counters.add(new Counter(id,
@@ -96,7 +101,7 @@ final class Tallies {
     }
 
     boolean isRecorded(Player player) {
-        return player.getPersistentDataContainer().has(recordKey);
+        return player.getPersistentDataContainer().has(recordKey, PersistentDataType.TAG_CONTAINER);
     }
 
     /** Puts back the recorded tallies and drops the record. The player must have one. */

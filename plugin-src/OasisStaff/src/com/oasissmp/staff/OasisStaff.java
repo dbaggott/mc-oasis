@@ -149,10 +149,14 @@ public final class OasisStaff extends JavaPlugin implements Listener {
 
     // Cancelled rather than put back like tallies: undoing an advancement
     // can't undo its rewards, and BACAP's add to its scores, give items and
-    // can grant other players advancements.
+    // can grant other players advancements. Also while tallies wait to be put
+    // back, so nothing is granted from them. Recipe unlocks go through: they're
+    // hidden advancements whose only reward is the recipe book.
     @EventHandler(ignoreCancelled = true)
     public void onAdvancementCriterion(PlayerAdvancementCriterionGrantEvent event) {
-        if (!playCounts(event.getPlayer())) {
+        Player player = event.getPlayer();
+        if ((!playCounts(player) || tallies.isRecorded(player))
+                && !event.getAdvancement().getKey().getKey().startsWith("recipes/")) {
             event.setCancelled(true);
         }
     }
