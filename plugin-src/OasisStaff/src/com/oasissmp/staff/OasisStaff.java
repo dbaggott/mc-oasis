@@ -39,11 +39,16 @@ import org.bukkit.plugin.java.JavaPlugin;
  * {@code /onduty} and {@code /offduty}, for players with
  * {@value #DUTY_PERMISSION}. Duty decides whether a player's group prefix shows,
  * which of their two sets of {@link Belongings} they have on them, and their
- * game mode: creative on duty, survival off it. On duty they earn no
- * advancements, and their {@link Tallies} are put back as they come off, so
- * their advancements, statistics and scores stay what they earned off duty.
- * A player who goes off duty in the air takes no damage from the fall. Their
- * permissions are the same either way.
+ * game mode: creative on duty, survival off it. A player who goes off duty in
+ * the air takes no damage from the fall. Their permissions are the same either
+ * way.
+ *
+ * <p>A player's play doesn't count while they're on duty or have
+ * {@value #UNTRACKED_PERMISSION}: they earn no advancements, and their
+ * {@link Tallies} are put back once neither holds, so their advancements,
+ * statistics and scores stay what they earned when their play counted.
+ * Gaining or losing {@value #UNTRACKED_PERMISSION} takes effect as LuckPerms
+ * recalculates the player, or as they next join.
  *
  * <p>A player with the permission is off duty until they go on it, so what they
  * had before they were given it is their off-duty set. Being on duty is saved
@@ -59,6 +64,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class OasisStaff extends JavaPlugin implements Listener {
 
     static final String DUTY_PERMISSION = "oasisstaff.duty";
+    static final String UNTRACKED_PERMISSION = "oasisstaff.untracked";
     static final String CONTEXT = "staff-duty";
 
     private NamespacedKey onDutyKey;
@@ -126,9 +132,9 @@ public final class OasisStaff extends JavaPlugin implements Listener {
         });
     }
 
-    // Brings a player in line with whether they have the permission now. One
-    // who's lost it on duty is taken off it: they'd have no way to get their
-    // off-duty belongings back themselves.
+    // Brings a player in line with the permissions they have now. One who's
+    // lost the duty permission on duty is taken off it: they'd have no way to
+    // get their off-duty belongings back themselves.
     private void applyPermission(Player player) {
         if (isOnDuty(player) && !player.hasPermission(DUTY_PERMISSION) && !player.isDead()) {
             setOnDuty(player, false);
@@ -138,14 +144,19 @@ public final class OasisStaff extends JavaPlugin implements Listener {
                     NamedTextColor.YELLOW));
         }
         updateContext(player);
+        updateTallies(player);
     }
 
     // Cancelled rather than put back like tallies: undoing an advancement
     // can't undo its rewards, and BACAP's add to its scores, give items and
-    // can grant other players advancements.
+    // can grant other players advancements. Also while tallies wait to be put
+    // back, so nothing is granted from them. Recipe unlocks go through: they're
+    // hidden advancements whose only reward is the recipe book.
     @EventHandler(ignoreCancelled = true)
     public void onAdvancementCriterion(PlayerAdvancementCriterionGrantEvent event) {
-        if (isOnDuty(event.getPlayer())) {
+        Player player = event.getPlayer();
+        if ((!playCounts(player) || tallies.isRecorded(player))
+                && !event.getAdvancement().getKey().getKey().startsWith("recipes/")) {
             event.setCancelled(true);
         }
     }
@@ -182,18 +193,32 @@ public final class OasisStaff extends JavaPlugin implements Listener {
         return player.getPersistentDataContainer().has(onDutyKey);
     }
 
+    private boolean playCounts(Player player) {
+        return !isOnDuty(player) && !player.hasPermission(UNTRACKED_PERMISSION);
+    }
+
+    // Records the player's tallies as their play stops counting, and puts them
+    // back as it starts again.
+    private void updateTallies(Player player) {
+        boolean counts = playCounts(player);
+        if (counts == tallies.isRecorded(player)) {
+            if (counts) {
+                tallies.restore(player);
+            } else {
+                tallies.record(player);
+            }
+        }
+    }
+
     // Only for a change of duty: each call swaps the player's belongings.
     private void setOnDuty(Player player, boolean onDuty) {
-        if (onDuty) {
-            tallies.record(player);
-        }
         belongings.swap(player);
         if (onDuty) {
             player.getPersistentDataContainer().set(onDutyKey, PersistentDataType.BOOLEAN, true);
         } else {
             player.getPersistentDataContainer().remove(onDutyKey);
-            tallies.restore(player);
         }
+        updateTallies(player);
         player.setGameMode(onDuty ? GameMode.CREATIVE : GameMode.SURVIVAL);
         if (!onDuty && !onGround(player)) {
             landing.add(player.getUniqueId());

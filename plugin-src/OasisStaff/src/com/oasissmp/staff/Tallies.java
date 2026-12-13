@@ -23,12 +23,13 @@ import org.bukkit.scoreboard.Scoreboard;
 /**
  * What a player's play has added up to: their statistics, and their scores on
  * the main scoreboard's objectives that the game keeps from play, which are
- * all but dummy, trigger and read-only ones such as health. Recorded as they go
- * on duty and put back as they come off, so nothing that reads them counts
- * on-duty play. BACAP grants advancements from both.
+ * all but dummy, trigger and read-only ones such as health. Recorded as the
+ * player's play stops counting and put back as it starts again, so nothing
+ * that reads them counts the play between. BACAP grants advancements from both.
+ * The statistic of time since the player last slept is left as it is: it's the
+ * game's own state, and putting it back would bring phantoms they'd slept off.
  *
- * <p>The record is saved with the player. A player with none, such as one on
- * duty since before there were records, has nothing put back.
+ * <p>The record is saved with the player.
  */
 final class Tallies {
 
@@ -38,10 +39,14 @@ final class Tallies {
     private final List<Counter> counters = new ArrayList<>();
 
     Tallies(Plugin plugin) {
+        // Saved records are under this key, whatever stopped the play counting.
         recordKey = new NamespacedKey(plugin, "off_duty_tallies");
         statisticsKey = new NamespacedKey(plugin, "statistics");
         scoresKey = new NamespacedKey(plugin, "scores");
         for (Statistic statistic : Registry.STATISTIC) {
+            if (statistic == Statistic.TIME_SINCE_REST) {
+                continue;
+            }
             String id = statistic.getKey().asString();
             switch (statistic.getType()) {
                 case UNTYPED -> counters.add(new Counter(id,
@@ -95,12 +100,14 @@ final class Tallies {
         saved.set(recordKey, PersistentDataType.TAG_CONTAINER, record);
     }
 
+    boolean isRecorded(Player player) {
+        return player.getPersistentDataContainer().has(recordKey, PersistentDataType.TAG_CONTAINER);
+    }
+
+    /** Puts back the recorded tallies and drops the record. The player must have one. */
     void restore(Player player) {
         PersistentDataContainer saved = player.getPersistentDataContainer();
         PersistentDataContainer record = saved.get(recordKey, PersistentDataType.TAG_CONTAINER);
-        if (record == null) {
-            return;
-        }
         Map<String, Integer> statistics = values(record, statisticsKey);
         Map<String, Integer> scores = values(record, scoresKey);
         for (Counter counter : counters) {
