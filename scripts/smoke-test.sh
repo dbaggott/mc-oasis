@@ -649,6 +649,25 @@ for step in "silence:Chat and voice chat have been temporarily silenced." \
 done
 echo "/silence and /unsilence silence chat and let it go"
 
+# OasisFreeze's /freeze and /unfreeze, from the console, which needs no
+# permission. Freezing one player, and that a frozen player can't move or
+# interact, and staff aren't frozen, takes players.
+for step in "freeze:Everyone has been frozen in place." \
+    "freeze:Everyone is already frozen." \
+    "unfreeze:Everyone has been unfrozen." \
+    "unfreeze:Nobody is frozen." \
+    "freeze Nobody_Here:Nobody_Here isn't online." \
+    "unfreeze Nobody_Here:No player called Nobody_Here has joined."; do
+  # Unquoted, so the player is an argument of its own.
+  # shellcheck disable=SC2086
+  reply="$(rcon ${step%%:*})"
+  if [[ "$reply" != *"${step#*:}"* ]]; then
+    echo "error: /${step%%:*} answered the console with '${reply}', not '${step#*:}'" >&2
+    exit 1
+  fi
+done
+echo "/freeze and /unfreeze freeze players and let them go"
+
 # OasisLocator's /locatorbar is registered, by the console being refused it.
 # That opting out hides a player both ways takes two players, which this can't be.
 reply="$(rcon locatorbar off)"
@@ -719,7 +738,7 @@ echo "/rules registered"
 # one of the server's own (/tp). It lists neither a namespaced label nor
 # /commands itself. Which ones a player is shown takes a player.
 reply="$(rcon commands | sed 's/\x1b\[[0-9;]*m//g')"
-for command in ban egg end endersee graves "grim spectate" invsee locatorbar mute offduty onduty pvp rules silence technoblade tp unsilence; do
+for command in ban egg end endersee freeze graves "grim spectate" invsee locatorbar mute offduty onduty pvp rules silence technoblade tp unfreeze unsilence; do
   if [[ "$reply" != *"/${command} - "* ]]; then
     echo "error: /commands didn't list /${command}: '${reply}'" >&2
     exit 1
