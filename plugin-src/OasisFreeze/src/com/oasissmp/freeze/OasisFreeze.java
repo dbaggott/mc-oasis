@@ -38,6 +38,7 @@ import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerPortalEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
 import org.bukkit.event.vehicle.VehicleEnterEvent;
@@ -48,9 +49,10 @@ import org.bukkit.plugin.java.JavaPlugin;
  * for players with {@value #PERMISSION} and the console. A frozen player can
  * look around but not move, other than falling, and can't break, place or use
  * blocks, use items or entities, hit anything, ride, glide, drop or pick up
- * items, or teleport by ender pearl or chorus fruit. They take no damage but
- * {@code /kill} and the void's, since they can't get out of harm's way. Their
- * action bar says they're frozen. Players with the permission are never frozen.
+ * items, or teleport by ender pearl, chorus fruit or portal. They take no
+ * damage but {@code /kill} and the void's, since they can't get out of harm's
+ * way. Their action bar says they're frozen. Players with the permission are
+ * never frozen.
  *
  * <p>Without a player, each command does to everyone what it does to one, so it
  * overrides whatever was set for a player before it. {@link Freeze} has who
@@ -124,7 +126,15 @@ public final class OasisFreeze extends JavaPlugin implements Listener {
         }
     }
 
+    // A PlayerPortalEvent has a handler list of its own, so onTeleport never sees it.
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onPortal(PlayerPortalEvent event) {
+        refuse(event, event.getPlayer());
+    }
+
+    // Not ignoreCancelled: a click on air comes already cancelled, as no block is
+    // used, yet the item in hand still is unless the event is cancelled again.
+    @EventHandler(priority = EventPriority.LOWEST)
     public void onInteract(PlayerInteractEvent event) {
         refuse(event, event.getPlayer());
     }
@@ -202,8 +212,9 @@ public final class OasisFreeze extends JavaPlugin implements Listener {
         }
     }
 
-    // Moving a vehicle or gliding isn't a PlayerMoveEvent, so a player is taken
-    // off either as they're frozen.
+    // Riding moves the vehicle, which no PlayerMoveEvent of the player's catches,
+    // and a glide carries on while onMove holds them back, so a player is taken
+    // off a vehicle and out of a glide as they're frozen.
     private static void ground(Player player) {
         player.leaveVehicle();
         player.setGliding(false);
