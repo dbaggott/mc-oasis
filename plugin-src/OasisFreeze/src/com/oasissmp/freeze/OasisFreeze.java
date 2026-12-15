@@ -78,7 +78,7 @@ public final class OasisFreeze extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(this, this);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             event.registrar().register(freezeCommand("freeze", true),
-                    "Freezes a player, or everyone, except admins and owners, in place");
+                    "Freezes a player, or everyone, except admins and owners");
             event.registrar().register(freezeCommand("unfreeze", false),
                     "Unfreezes a player, or everyone");
         });
@@ -268,14 +268,14 @@ public final class OasisFreeze extends JavaPlugin implements Listener {
         Freeze after = frozen ? Freeze.EVERYONE : Freeze.NOBODY;
         if (before.equals(after)) {
             sender.sendMessage(Component.text(
-                    frozen ? "Everyone is already frozen." : "Nobody is frozen.", NamedTextColor.YELLOW));
+                    frozen ? "Everyone is already frozen." : "Nobody is frozen.", NamedTextColor.WHITE));
             return 0;
         }
         freeze = after;
         getLogger().info(source.getSender().getName() + (frozen ? " froze" : " unfroze") + " everyone");
         Component notice = frozen
-                ? Component.text("Everyone has been frozen in place.", NamedTextColor.GOLD)
-                : Component.text("Everyone has been unfrozen.", NamedTextColor.GREEN);
+                ? Component.text("Everyone has been frozen.", NamedTextColor.AQUA)
+                : Component.text("Everyone has been unfrozen.", NamedTextColor.DARK_AQUA);
         boolean announce = before.everyone() != frozen;
         for (Player player : getServer().getOnlinePlayers()) {
             boolean changed = before.includes(player.getUniqueId()) != frozen && !player.hasPermission(PERMISSION);
@@ -309,13 +309,13 @@ public final class OasisFreeze extends JavaPlugin implements Listener {
         String targetName = target.getName() == null ? name : target.getName();
         if (online != null && online.hasPermission(PERMISSION)) {
             sender.sendMessage(Component.text(
-                    targetName + " can't be frozen: admins and owners never are.", NamedTextColor.RED));
+                    targetName + " can't be frozen.", NamedTextColor.RED));
             return 0;
         }
         UUID id = target.getUniqueId();
         if (freeze.includes(id) == frozen) {
             sender.sendMessage(Component.text(
-                    targetName + (frozen ? " is already frozen." : " isn't frozen."), NamedTextColor.YELLOW));
+                    targetName + (frozen ? " is already frozen." : " isn't frozen."), NamedTextColor.WHITE));
             return 0;
         }
         freeze = freeze.with(id, frozen);
@@ -327,14 +327,14 @@ public final class OasisFreeze extends JavaPlugin implements Listener {
             tell(online, frozen);
         }
         sender.sendMessage(frozen
-                ? Component.text(targetName + " has been frozen in place.", NamedTextColor.GOLD)
-                : Component.text(targetName + " has been unfrozen.", NamedTextColor.GREEN));
+                ? Component.text(targetName + " has been frozen.", NamedTextColor.AQUA)
+                : Component.text(targetName + " has been unfrozen.", NamedTextColor.DARK_AQUA));
         return Command.SINGLE_SUCCESS;
     }
 
     private static void tell(Player player, boolean frozen) {
         ((Audience) player).sendMessage(frozen
-                ? Component.text("You have been frozen in place.", NamedTextColor.GOLD)
-                : Component.text("You have been unfrozen.", NamedTextColor.GREEN));
+                ? Component.text("You have been frozen.", NamedTextColor.AQUA)
+                : Component.text("You have been unfrozen.", NamedTextColor.DARK_AQUA));
     }
 }

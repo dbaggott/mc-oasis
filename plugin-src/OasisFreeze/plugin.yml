@@ -2,7 +2,7 @@ name: OasisFreeze
 version: 1.0.0
 main: com.oasissmp.freeze.OasisFreeze
 api-version: '26.3'
-description: Freezes a player, or everyone, except admins and owners, in place with /freeze, until /unfreeze
+description: Freezes a player, or everyone, except admins and owners, with /freeze, until /unfreeze
 permissions:
   oasisfreeze.freeze:
     description: Freeze and unfreeze players, and never be frozen

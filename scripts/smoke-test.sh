@@ -652,7 +652,7 @@ echo "/silence and /unsilence silence chat and let it go"
 # OasisFreeze's /freeze and /unfreeze, from the console, which needs no
 # permission. Freezing one player, and that a frozen player can't move or
 # interact, and staff aren't frozen, takes players.
-for step in "freeze:Everyone has been frozen in place." \
+for step in "freeze:Everyone has been frozen." \
     "freeze:Everyone is already frozen." \
     "unfreeze:Everyone has been unfrozen." \
     "unfreeze:Nobody is frozen." \
