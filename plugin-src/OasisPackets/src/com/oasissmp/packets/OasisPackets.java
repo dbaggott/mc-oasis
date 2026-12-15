@@ -30,6 +30,7 @@ public final class OasisPackets extends JavaPlugin implements Listener {
     private Field listener;
     private Field connection;
     private Field packetCounter;
+    private Field packetCounterLock;
 
     // No API reaches the counter, so it's found by reflection, all of it here:
     // a Paper build without it fails as the plugin enables, not as staff join.
@@ -40,8 +41,11 @@ public final class OasisPackets extends JavaPlugin implements Listener {
             listener = Class.forName("net.minecraft.server.level.ServerPlayer").getField("connection");
             connection = Class.forName("net.minecraft.server.network.ServerCommonPacketListenerImpl")
                     .getField("connection");
-            packetCounter = Class.forName("net.minecraft.network.Connection").getDeclaredField("allPacketCounts");
+            Class<?> connectionClass = Class.forName("net.minecraft.network.Connection");
+            packetCounter = connectionClass.getDeclaredField("allPacketCounts");
             packetCounter.setAccessible(true);
+            packetCounterLock = connectionClass.getDeclaredField("PACKET_LIMIT_LOCK");
+            packetCounterLock.setAccessible(true);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("This Paper build doesn't count packets where OasisPackets looks", e);
         }
@@ -52,7 +56,11 @@ public final class OasisPackets extends JavaPlugin implements Listener {
     public void onJoin(PlayerJoinEvent event) throws ReflectiveOperationException {
         Player player = event.getPlayer();
         if (player.hasPermission(UNLIMITED)) {
-            packetCounter.set(connection.get(listener.get(handle.invoke(player))), null);
+            Object playerConnection = connection.get(listener.get(handle.invoke(player)));
+            // Paper's network thread reads the counter more than once under this lock.
+            synchronized (packetCounterLock.get(playerConnection)) {
+                packetCounter.set(playerConnection, null);
+            }
         }
     }
 }
