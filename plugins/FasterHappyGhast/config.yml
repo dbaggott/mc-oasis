@@ -1,0 +1,3 @@
+# The flying_speed attribute of a happy ghast while anyone rides it: 3.4 times
+# vanilla's 0.05, which it goes back to once nobody does.
+base-speed: 0.17
