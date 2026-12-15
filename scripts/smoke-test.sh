@@ -630,7 +630,7 @@ for duty in onduty offduty; do
 done
 echo "/onduty and /offduty registered"
 
-# OasisSilence's /silence and /unsilence, from the console, which needs no
+# OasisRestrictions' /silence and /unsilence, from the console, which needs no
 # permission. Silencing one player, and that a silenced player is refused in
 # chat and voice chat, and staff aren't, takes players.
 for step in "silence:Chat and voice chat have been temporarily silenced." \
@@ -649,7 +649,7 @@ for step in "silence:Chat and voice chat have been temporarily silenced." \
 done
 echo "/silence and /unsilence silence chat and let it go"
 
-# OasisFreeze's /freeze and /unfreeze, from the console, which needs no
+# OasisRestrictions' /freeze and /unfreeze, from the console, which needs no
 # permission. Freezing one player, and that a frozen player can't move or
 # interact, and staff aren't frozen, takes players.
 for step in "freeze:Everyone has been frozen." \
