@@ -1,0 +1,13 @@
+name: OasisRestrictions
+version: 1.0.0
+main: com.oasissmp.restrictions.OasisRestrictions
+api-version: '26.3'
+description: Restrictions staff put on a player, or everyone, except admins and owners. /silence silences chat and voice chat until /unsilence, and /freeze freezes players until /unfreeze
+depend: [voicechat]
+permissions:
+  oasissilence.silence:
+    description: Silence and unsilence players, and never be silenced
+    default: false
+  oasisfreeze.freeze:
+    description: Freeze and unfreeze players, and never be frozen
+    default: false

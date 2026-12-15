@@ -5,10 +5,12 @@
 # InvSee++ logs what each one takes and gives to its own log file. Of an
 # owner's on-duty and off-duty sets, that's the one they have on them. Joins the
 # Staff VC voice group. Silences chat and voice chat, for one player or
-# everyone, with /silence, and is never silenced by it. Sets how long after
-# combat a player waits to turn PvP off, with /pvp config. Sees Prism's ore and
-# grief alerts, looks up who changed what with /prism, rolls back and restores,
-# and takes logged items into their own inventory with /prism vault.
+# everyone, with /silence, and is never silenced by it. Freezes players in
+# place, one or everyone, with /freeze, and is never frozen by it. Sets how
+# long after combat a player waits to turn PvP off, with /pvp config. Sees
+# Prism's ore and grief alerts, looks up who changed what with /prism, rolls
+# back and restores, and takes logged items into their own inventory with
+# /prism vault.
 name: admin
 permissions:
 - grim.alerts
@@ -53,6 +55,7 @@ permissions:
 - minecraft.command.teleport
 - oasisegg.locate
 - oasisfilter.notify
+- oasisfreeze.freeze
 - oasispvp.config
 - oasissilence.silence
 - oasisvoice.admin-group

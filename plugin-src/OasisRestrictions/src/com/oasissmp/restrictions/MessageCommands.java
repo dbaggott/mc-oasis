@@ -1,4 +1,4 @@
-package com.oasissmp.silence;
+package com.oasissmp.restrictions;
 
 import java.util.Locale;
 import java.util.Set;

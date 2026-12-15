@@ -1,4 +1,4 @@
-package com.oasissmp.silence;
+package com.oasissmp.restrictions;
 
 import java.time.Instant;
 import java.util.ArrayList;
