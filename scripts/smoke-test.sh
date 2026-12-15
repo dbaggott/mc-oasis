@@ -981,6 +981,41 @@ fi
 rcon forceload remove all >/dev/null
 echo "Technoblade is absent until added, respawns once when killed, teleports out of a trap, has no duplicates, and goes when removed, crowned throughout and with no name"
 
+# FasterHappyGhast gives a happy ghast the repo's base-speed while it's ridden,
+# by a pig here, and vanilla's speed once it isn't.
+ghast_base_speed="$(sed -n 's/^base-speed: //p' "${repo_root}/plugins/FasterHappyGhast/config.yml")"
+ghast_speed_is() {
+  [[ "$(rcon 'attribute @e[type=happy_ghast,tag=smoke,limit=1] minecraft:flying_speed base get' | sed 's/\x1b\[[0-9;]*m//g')" == *" is $1" ]]
+}
+expect_ghast_speed() {
+  local deadline=$((SECONDS + 30))
+  until ghast_speed_is "$1"; do
+    if ((SECONDS >= deadline)); then
+      echo "error: $2, a happy ghast's flying_speed isn't $1: $(rcon 'attribute @e[type=happy_ghast,tag=smoke,limit=1] minecraft:flying_speed base get')" >&2
+      exit 1
+    fi
+    sleep 1
+  done
+}
+rcon forceload add 4000 4000 >/dev/null
+deadline=$((SECONDS + 60))
+until [[ "$(rcon 'summon minecraft:happy_ghast 4008 200 4008 {NoAI:1b,Tags:["smoke"]}')" == *"Summoned"* ]]; do
+  if ((SECONDS >= deadline)); then
+    echo "error: couldn't summon a happy ghast within 60s" >&2
+    exit 1
+  fi
+  sleep 1
+done
+rcon 'summon minecraft:pig 4008 205 4008 {NoAI:1b,Tags:["smoke"]}' >/dev/null
+expect_ghast_speed 0.05 "before anything rides it"
+rcon 'ride @e[type=pig,tag=smoke,limit=1] mount @e[type=happy_ghast,tag=smoke,limit=1]' >/dev/null
+expect_ghast_speed "$ghast_base_speed" "with a rider"
+rcon 'ride @e[type=pig,tag=smoke,limit=1] dismount' >/dev/null
+expect_ghast_speed 0.05 "once its rider gets off"
+rcon 'kill @e[tag=smoke]' >/dev/null
+rcon forceload remove all >/dev/null
+echo "a happy ghast flies at ${ghast_base_speed} while ridden, and at vanilla's 0.05 otherwise"
+
 # The world borders, by width; `worldborder get` doesn't report the center.
 # Every `worldborder set` line has to parse, so a reworded one fails here
 # instead of going unchecked.
