@@ -158,6 +158,9 @@ passes, drop the patch: `grim-fluid-patch/`, the `grim` stage and its `COPY --fr
 check and its line above. If it fails, check `isFluid` is unchanged and pin the class's new sha256 in
 `GrimFluidPatch.java`.
 
+OasisPackets reaches the packet counter in Paper's `Connection` by reflection. A Paper build that moves or renames it
+fails the smoke test, since the plugin won't enable.
+
 A Paper build can change the vanilla method `hook-dupe-agent/` rewrites. If the agent no longer recognises it,
 the smoke test fails on the agent's check, and the matcher in `HookDupeAgent.java` follows the new code.
 

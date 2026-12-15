@@ -10,7 +10,7 @@
 # long after combat a player waits to turn PvP off, with /pvp config. Sees
 # Prism's ore and grief alerts, looks up who changed what with /prism, rolls
 # back and restores, and takes logged items into their own inventory with
-# /prism vault.
+# /prism vault. Is never kicked by Paper for sending too many packets.
 name: admin
 permissions:
 - grim.alerts
@@ -56,6 +56,7 @@ permissions:
 - oasisegg.locate
 - oasisfilter.notify
 - oasisfreeze.freeze
+- oasispackets.unlimited
 - oasispvp.config
 - oasissilence.silence
 - oasisvoice.admin-group
