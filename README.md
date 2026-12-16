@@ -159,7 +159,8 @@ check and its line above. If it fails, check `isFluid` is unchanged and pin the 
 `GrimFluidPatch.java`.
 
 OasisPackets reaches the packet counter in Paper's `Connection` by reflection. A Paper build that moves or renames it
-fails the smoke test, since the plugin won't enable.
+fails the smoke test, since the plugin won't enable. It compiles against the ViaVersion jar in `artifacts.lock`, to lift
+ViaVersion's own packet limit, so a ViaVersion bump that changes that API fails the build.
 
 A Paper build can change the vanilla method `hook-dupe-agent/` rewrites. If the agent no longer recognises it,
 the smoke test fails on the agent's check, and the matcher in `HookDupeAgent.java` follows the new code.
