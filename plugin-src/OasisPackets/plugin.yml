@@ -2,9 +2,9 @@ name: OasisPackets
 version: 1.0.0
 main: com.oasissmp.packets.OasisPackets
 api-version: '26.3'
-description: Lifts Paper's and ViaVersion's limits on how fast a player can send packets for anyone with oasispackets.unlimited
+description: Lifts Paper's and ViaVersion's limits on how fast a player can send packets for ops and anyone with oasispackets.unlimited
 depend: [ViaVersion]
 permissions:
   oasispackets.unlimited:
     description: Never be kicked by Paper or ViaVersion for sending too many packets, from joining
-    default: false
+    default: op
