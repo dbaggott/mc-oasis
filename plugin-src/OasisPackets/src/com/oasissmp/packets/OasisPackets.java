@@ -13,9 +13,9 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 /**
  * Lifts Paper's and ViaVersion's packet limits for players with
- * {@code oasispackets.unlimited}, so pasting a schematic with Litematica, which
- * sends a command for each block or run of blocks, doesn't get them kicked for
- * exceeding the packet rate.
+ * {@code oasispackets.unlimited}, which ops have by default, so pasting a
+ * schematic with Litematica, which sends a command for each block or run of
+ * blocks, doesn't get them kicked for exceeding the packet rate.
  *
  * <p>Paper's {@code packet-limiter} setting is one limit for every player. Each
  * connection counts its packets against it in a counter of its own, which is
@@ -73,6 +73,8 @@ public final class OasisPackets extends JavaPlugin implements Listener {
             if (viaConnection != null) {
                 viaConnection.getPacketTracker().setPacketLimiterEnabled(false);
             }
+            getLogger().info("Lifted the packet limits for " + player.getName()
+                    + (viaConnection != null ? ": Paper's and ViaVersion's" : ": Paper's; ViaVersion isn't handling the connection"));
         }
     }
 }
