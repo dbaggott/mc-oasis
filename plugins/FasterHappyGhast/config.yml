@@ -1,4 +1,0 @@
-# The flying_speed attribute of a happy ghast while anyone rides it. How fast it
-# flies goes with the square of this, so 0.1, twice vanilla's 0.05, is 4 times
-# as fast: about 14 blocks a second.
-base-speed: 0.1
