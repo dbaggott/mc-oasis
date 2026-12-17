@@ -347,7 +347,6 @@ COPY --from=grim /out/ /plugins/
 # weeks ago, checking hourly since the server is often stopped. Its log,
 # prism.db, and the libraries it downloads on its first start stay on the
 # world volume. NBTAPI's turn off its update check and bStats.
-# FasterHappyGhast's sets how fast a ridden happy ghast flies.
 COPY plugins/ /plugins/
 COPY --from=voice-page /out/ /plugins/SimpleVoice-Geyser/web/
 COPY data/ /config/
