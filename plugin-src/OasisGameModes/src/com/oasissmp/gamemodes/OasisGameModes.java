@@ -52,7 +52,10 @@ public final class OasisGameModes extends JavaPlugin implements Listener {
         GameMode mode = event.getNewGameMode();
         Component refusal;
         if (refuses(event.getCause(), mode, player::hasPermission)) {
-            refusal = Component.text(player.getName() + " isn't allowed in " + label(mode) + " mode.");
+            boolean own = event.getCause() == PlayerGameModeChangeEvent.Cause.GAMEMODE_SWITCHER || sender == player;
+            refusal = own
+                    ? Component.text("You're not allowed in " + mode.name().toLowerCase(Locale.ROOT) + " mode.")
+                    : Component.text(player.getName() + " isn't allowed in " + label(mode) + " mode.");
         } else if (sender != null && refuses(event.getCause(), mode, sender::hasPermission)) {
             refusal = Component.text("You can't put players in " + label(mode) + " mode.");
         } else {
