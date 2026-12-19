@@ -17,19 +17,19 @@ import org.bukkit.entity.Player;
  * sees it listed. It's a normal group: its members hear the players near them,
  * who don't hear them.
  */
-final class AdminGroup {
+final class StaffGroup {
 
     // The voice chat client lists groups by name, so this one comes after
     // OasisVoice.GROUP_NAME only while its name sorts after that one.
     static final String NAME = "Staff VC";
-    static final String PERMISSION = "oasisvoice.admin-group";
+    static final String PERMISSION = "oasisvoice.staff-group";
 
     private final OasisVoice plugin;
     private final LuckPerms luckPerms;
     private final UUID id = UUID.randomUUID();
     private volatile VoicechatServerApi voicechat;
 
-    AdminGroup(OasisVoice plugin, LuckPerms luckPerms) {
+    StaffGroup(OasisVoice plugin, LuckPerms luckPerms) {
         this.plugin = plugin;
         this.luckPerms = luckPerms;
     }

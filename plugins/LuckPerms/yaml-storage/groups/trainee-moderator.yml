@@ -1,26 +1,27 @@
+# A moderator in training: punishes and restricts players as a moderator does,
+# but only looks where a moderator also changes things.
+#
 # Punishes players by account only: targeting an IP address is the owners'.
 # Sees Grim's cheat alerts from joining, and what the chat filter blocks.
-# Finds the dragon egg with /egg. Sees and changes any player's inventory and
-# ender chest, online or not, with /invsee and /endersee, owners' included;
-# InvSee++ logs what each one takes and gives to its own log file. Of an
-# owner's on-duty and off-duty sets, that's the one they have on them. Joins the
-# Staff VC voice group. Silences chat and voice chat, for one player or
-# everyone, with /silence, and is never silenced by it. Freezes players in
-# place, one or everyone, with /freeze, and is never frozen by it. Sets how
-# long after combat a player waits to turn PvP off, with /pvp config. Sees
-# Prism's ore and grief alerts, looks up who changed what with /prism, rolls
-# back and restores, and takes logged items into their own inventory with
-# /prism vault. Is never kicked by Paper or ViaVersion for sending too many
-# packets.
-name: admin
+# Finds the dragon egg with /egg. Sees any player's inventory and ender chest,
+# online or not, with /invsee and /endersee, owners' included, without changing
+# them. Of an owner's on-duty and off-duty sets, that's the one they have on
+# them. Joins the Staff VC voice group. Silences chat and voice chat, for one
+# player or everyone, with /silence, and is never silenced by it. Freezes
+# players in place, one or everyone, with /freeze, and is never frozen by it.
+# Sees Prism's ore and grief alerts and looks up who changed what with /prism
+# and its inspect wand, without rolling anything back. Is never put in creative
+# or adventure by /gamemode or F3+F4, so switches to survival and spectator
+# only. Is never kicked by Paper or ViaVersion for sending too many packets.
+name: trainee-moderator
 permissions:
 - grim.alerts
 - grim.alerts.enable-on-join
 - grim.history
 - grim.profile
 - grim.spectate
-- invseeplusplus.endersee.edit
-- invseeplusplus.invsee.edit
+- invseeplusplus.endersee.view
+- invseeplusplus.invsee.view
 - libertybans.alts.command
 - libertybans.ban.do.notify
 - libertybans.ban.do.notifysilent
@@ -57,22 +58,21 @@ permissions:
 - oasisegg.locate
 - oasisfilter.notify
 - oasisfreeze.freeze
+- oasisgamemodes.adventure:
+    value: false
+- oasisgamemodes.creative:
+    value: false
 - oasispackets.unlimited
-- oasispvp.config
 - oasissilence.silence
-- oasisvoice.admin-group
+- oasisvoice.staff-group
 - prism.alerts.receive
-- prism.drain
-- prism.extinguish
 - prism.help
 - prism.lookup
-- prism.modify
-- prism.wand
-- weight.9
+- weight.5
 parents:
 - helper
 prefixes:
-- '<gold>[Admin]</gold> ':
-    priority: 9
+- '<yellow>[Trainee Mod]</yellow> ':
+    priority: 5
     context:
       staff-duty: 'on'

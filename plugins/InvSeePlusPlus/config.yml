@@ -1,4 +1,4 @@
-# InvSee++'s own defaults, except two settings: every change an admin makes is
+# InvSee++'s own defaults, except two settings: every change a moderator makes is
 # logged as it happens rather than when they close the window, so a restart
 # with a window open loses nothing; and only players who have joined can be
 # looked up, so a mistyped name can't create inventory data for a stranger.

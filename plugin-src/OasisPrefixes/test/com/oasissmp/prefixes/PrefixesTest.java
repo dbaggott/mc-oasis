@@ -30,13 +30,13 @@ public final class PrefixesTest {
     public static void main(String[] args) throws IOException {
         List<String> failures = new ArrayList<>();
 
-        for (String sample : List.of("<gold>[Admin]</gold> ", "<gold>[Admin] </gold>", "<gold>[Admin] ")) {
+        for (String sample : List.of("<gold>[Moderator]</gold> ", "<gold>[Moderator] </gold>", "<gold>[Moderator] ")) {
             Component displayName = OasisPrefixes.withPrefix(sample, NAME);
             if (!keepsNameUnstyled(displayName)) {
                 failures.add(sample + " styles the name: " + displayName);
             }
-            if (!shownPrefix(displayName).equals("[Admin] ")) {
-                failures.add(sample + " shows as '" + shownPrefix(displayName) + "', not '[Admin] '");
+            if (!shownPrefix(displayName).equals("[Moderator] ")) {
+                failures.add(sample + " shows as '" + shownPrefix(displayName) + "', not '[Moderator] '");
             }
         }
 

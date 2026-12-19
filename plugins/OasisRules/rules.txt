@@ -29,7 +29,7 @@ Don't dupe the dragon egg.
 Use common sense: if it feels like cheating, it probably is.
 
 [Administration]
-Admins and owners have the final say on disputes.
+Moderators and owners have the final say on disputes.
 Treat staff with respect.
-Staff roles: helpers moderate chat and can help with basic issues you're having. Admins moderate gameplay (and chat if needed) and can help with more complex problems if they aren't too busy. Owners are like admins, with a higher permission level for commands, and manage the server, including events.
+Staff roles: helpers moderate chat and can help with basic issues you're having. Moderators moderate gameplay (and chat if needed) and can help with more complex problems if they aren't too busy. Trainee moderators are new moderators still learning the role. Owners are like moderators, with a higher permission level for commands, and manage the server, including events.
 If you notice staff abuse, please report it to Refreshy_ (the server owner) or another staff member.

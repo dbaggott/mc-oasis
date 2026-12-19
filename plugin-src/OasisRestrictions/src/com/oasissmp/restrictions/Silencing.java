@@ -165,7 +165,7 @@ final class Silencing implements Listener, VoicechatPlugin {
 
         @Override
         public Component exempt(String name) {
-            return Component.text(name + " can't be silenced: admins and owners never are.", NamedTextColor.RED);
+            return Component.text(name + " can't be silenced: moderators and owners never are.", NamedTextColor.RED);
         }
 
         @Override
