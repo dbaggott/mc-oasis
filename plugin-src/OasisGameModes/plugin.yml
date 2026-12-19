@@ -2,7 +2,7 @@ name: OasisGameModes
 version: 1.0.0
 main: com.oasissmp.gamemodes.OasisGameModes
 api-version: '26.3'
-description: Refuses to put a player in a game mode by /gamemode or F3+F4 when they're denied that mode
+description: Refuses a /gamemode or F3+F4 change into a game mode denied to the player changed or the player who ran it
 permissions:
   oasisgamemodes.survival:
     description: Be put in survival by /gamemode or F3+F4
