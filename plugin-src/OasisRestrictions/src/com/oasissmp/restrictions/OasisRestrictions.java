@@ -18,11 +18,11 @@ public final class OasisRestrictions extends JavaPlugin {
         getServer().getPluginManager().registerEvents(freezing, this);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             event.registrar().register(silencing.restriction().command("silence", true),
-                    "Silences chat and voice chat for a player, or everyone, except admins and owners");
+                    "Silences chat and voice chat for a player, or everyone, except moderators and owners");
             event.registrar().register(silencing.restriction().command("unsilence", false),
                     "Unsilences chat and voice chat for a player, or everyone");
             event.registrar().register(freezing.restriction().command("freeze", true),
-                    "Freezes a player, or everyone, except admins and owners");
+                    "Freezes a player, or everyone, except moderators and owners");
             event.registrar().register(freezing.restriction().command("unfreeze", false),
                     "Unfreezes a player, or everyone");
         });

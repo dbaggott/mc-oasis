@@ -1,0 +1,24 @@
+# Everything a trainee moderator does, and changes what they only look at:
+# changes any player's inventory and ender chest with /invsee and /endersee,
+# and InvSee++ logs what each one takes and gives to its own log file. Rolls
+# back and restores with /prism and its wand, and takes logged items into their
+# own inventory with /prism vault. Switches to any game mode: a trainee
+# moderator's denial of creative and adventure is lifted here.
+name: moderator
+permissions:
+- invseeplusplus.endersee.edit
+- invseeplusplus.invsee.edit
+- oasisgamemodes.adventure
+- oasisgamemodes.creative
+- prism.drain
+- prism.extinguish
+- prism.modify
+- prism.wand
+- weight.9
+parents:
+- trainee-moderator
+prefixes:
+- '<gold>[Moderator]</gold> ':
+    priority: 9
+    context:
+      staff-duty: 'on'

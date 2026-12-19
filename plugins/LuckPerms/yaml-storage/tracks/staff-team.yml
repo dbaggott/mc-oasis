@@ -2,5 +2,6 @@
 name: staff-team
 groups:
 - helper
-- admin
+- trainee-moderator
+- moderator
 - owner

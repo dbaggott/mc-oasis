@@ -7,6 +7,6 @@ depend: [voicechat, LibertyBans, LuckPerms]
 # Loaded first when present, so the voice page's groups can use its classes.
 softdepend: [SimpleVoice-Geyser]
 permissions:
-  oasisvoice.admin-group:
+  oasisvoice.staff-group:
     description: Join the Staff VC voice group
     default: false

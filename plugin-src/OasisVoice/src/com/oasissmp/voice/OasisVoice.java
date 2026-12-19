@@ -26,7 +26,7 @@ import space.arim.omnibus.OmnibusProvider;
  *
  * <p>{@value #GROUP_NAME} is open to everyone: its members hear each other
  * wherever they are, and still hear and are heard by anyone near them by
- * proximity. {@link AdminGroup} is the admins'. Both are persistent, so they
+ * proximity. {@link StaffGroup} is staff's. Both are persistent, so they
  * stay listed for players to join while they're empty. {@link WebGroups} lets
  * players on SimpleVoice-Geyser's voice page join and leave them.
  */
@@ -36,7 +36,7 @@ public final class OasisVoice extends JavaPlugin implements VoicechatPlugin {
 
     private final UUID groupId = UUID.randomUUID();
     private VoiceMutes voiceMutes;
-    private AdminGroup adminGroup;
+    private StaffGroup staffGroup;
     private WebGroups webGroups;
 
     @Override
@@ -50,8 +50,8 @@ public final class OasisVoice extends JavaPlugin implements VoicechatPlugin {
         if (luckPerms == null) {
             throw new IllegalStateException("LuckPerms' API isn't registered");
         }
-        adminGroup = new AdminGroup(this, luckPerms);
-        adminGroup.enable();
+        staffGroup = new StaffGroup(this, luckPerms);
+        staffGroup.enable();
         BukkitVoicechatService service =
                 getServer().getServicesManager().load(BukkitVoicechatService.class);
         if (service == null) {
@@ -80,13 +80,13 @@ public final class OasisVoice extends JavaPlugin implements VoicechatPlugin {
     public void registerEvents(EventRegistration registration) {
         registration.registerEvent(VoicechatServerStartedEvent.class, this::createGroups);
         registration.registerEvent(CreateGroupEvent.class, this::refuseOtherGroups);
-        registration.registerEvent(JoinGroupEvent.class, adminGroup::onJoin);
+        registration.registerEvent(JoinGroupEvent.class, staffGroup::onJoin);
         registration.registerEvent(MicrophonePacketEvent.class, voiceMutes::onMicrophone);
     }
 
     private void createGroups(VoicechatServerStartedEvent event) {
         createGroup(event.getVoicechat(), groupId, GROUP_NAME, Group.Type.OPEN);
-        adminGroup.create(event.getVoicechat());
+        staffGroup.create(event.getVoicechat());
         if (webGroups != null) {
             webGroups.voicechatStarted(event.getVoicechat());
         }
@@ -97,7 +97,7 @@ public final class OasisVoice extends JavaPlugin implements VoicechatPlugin {
             return;
         }
         try {
-            webGroups = WebGroups.register(this, adminGroup::admits);
+            webGroups = WebGroups.register(this, staffGroup::admits);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             // A SimpleVoice-Geyser whose internals changed: everything but the voice page's groups still works.
             getLogger().log(Level.SEVERE, "Couldn't let the voice page join voice groups", e);
@@ -124,7 +124,7 @@ public final class OasisVoice extends JavaPlugin implements VoicechatPlugin {
     // this does. A group made by another plugin comes with no connection.
     private void refuseOtherGroups(CreateGroupEvent event) {
         UUID id = event.getGroup().getId();
-        if (groupId.equals(id) || adminGroup.id().equals(id)) {
+        if (groupId.equals(id) || staffGroup.id().equals(id)) {
             return;
         }
         event.cancel();
