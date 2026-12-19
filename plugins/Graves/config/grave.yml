@@ -15,8 +15,8 @@
 # it's off. No compass to the grave is given on respawning either.
 #
 # A player has up to 16 graves at once; past that, a death makes none and the
-# items drop as usual. No obituary book is put in a grave. A grave holds half
-# the dead player's XP, counted in points rather than levels; the rest is lost.
+# items drop as usual. No obituary book is put in a grave. A grave holds all
+# the dead player's XP, counted in points rather than levels.
 settings:
   default:
     default:
@@ -44,4 +44,4 @@ settings:
       obituary:
         enabled: false
       experience:
-        store: 0.5
+        store: 1
