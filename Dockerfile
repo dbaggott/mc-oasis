@@ -334,7 +334,7 @@ COPY --from=grim /out/ /plugins/
 # Graves' make a grave openable by its owner alone, and by owners, who are
 # ops, with no zombie when someone else loots one; have it expire after 6
 # days rather than 3 hours, dropping its items; allow 16 graves a player and
-# keep half their XP in one; turn off its free teleport, its respawn compass,
+# keep all their XP in one; turn off its free teleport, its respawn compass,
 # its obituary book and its update check; and have /graves dump write a file
 # rather than upload one. Its record of graves stays on the world volume.
 # Geyser-Spigot's is MCXboxBroadcast's, under the extension's id in Geyser's
