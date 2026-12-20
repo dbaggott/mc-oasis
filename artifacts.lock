@@ -45,8 +45,8 @@ plugin  Geyser-Spigot  2.12.2-1344   9c795161ce48179b15a46190ea3d68b0ab4e3b08ca1
 plugin  floodgate      2.2.5-143     139e2cf7fbe5cc58f2533c1fc560395cbf1b7cd304667c6b19537e1486c628f1  https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/143/downloads/spigot
 extension  mcxboxbroadcast  167  cc094853495484e00e5d4f8836dfc079193d85692c4ca5ed11c177ec6418ea5b  https://github.com/MCXboxBroadcast/Broadcaster/releases/download/167/MCXboxBroadcastExtension.jar
 plugin  Chunky         1.5.66        809aa579e201196d323fbb8cdc86e8f27c2734d53a2f10db18ac70d16199f16b  https://cdn.modrinth.com/data/fALzjamp/versions/selGpja4/Chunky-Bukkit-1.5.66.jar
-plugin  ViaVersion     5.12.3           8dec6b62c7ec4f355e59175fc8eaeb825719ae8d308723617097dcaab7073531  https://cdn.modrinth.com/data/P1OZGk5p/versions/MBRBVfoZ/ViaVersion-5.12.3.jar
-plugin  ViaBackwards   5.12.3           81a1ef49567f76ba4ad43f7489080bc580e3fcf3d9601b7e852820ed4b6cecc7  https://cdn.modrinth.com/data/NpvuJQoq/versions/Z5xofDU6/ViaBackwards-5.12.3.jar
+plugin  ViaVersion     5.13.2           76868b1f77c0dfafe844120ff8048e26f899b21e3e8e1653111e4ffdff7cf67e  https://cdn.modrinth.com/data/P1OZGk5p/versions/kKCCUxhD/ViaVersion-5.13.2.jar
+plugin  ViaBackwards   5.13.2           160582b694ceb3353bcaec726bab11570c52b5349e5dec457f2ce8263c00dc85  https://cdn.modrinth.com/data/NpvuJQoq/versions/dEwi3U1a/ViaBackwards-5.13.2.jar
 plugin  LuckPerms      v5.5.71-bukkit   49cecb66fa1fd22a133039a490e9c1e5095a238e7cd66eb9d2a16fe6c897550d  https://cdn.modrinth.com/data/Vebnzrzj/versions/b0mk8uS6/LuckPerms-Bukkit-5.5.71.jar
 plugin  ClickVillagers  paper-1.6.4      48590fb83d601ebe3abcd1cd6d5c24189e0a418b507b4bfb66e237d4801d610c  https://cdn.modrinth.com/data/BITzwT7B/versions/doOhiqAV/ClickVillagers-paper-1.6.4.jar
 plugin  GrimAC         2.3.74           3ac71c0b6ef8ab586c1dd3ab4c0b3254394ef39d048e4985efb2898b9fef628c  https://cdn.modrinth.com/data/LJNGWSvH/versions/baDrVvfo/grimac-bukkit-2.3.74.jar
