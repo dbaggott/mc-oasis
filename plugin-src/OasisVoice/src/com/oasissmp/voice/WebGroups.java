@@ -156,8 +156,11 @@ final class WebGroups {
             return "You can't join that group.";
         }
         voice.setGroup(group);
-        // Simple Voice Chat says nothing when a listener refuses the join.
-        return isIn(voice, group) ? null : "You can't join that group.";
+        // Simple Voice Chat says nothing when a listener refuses the join, and
+        // a connection keeps the group it had when fetched, so a fresh one
+        // says whether the join took.
+        VoicechatConnection after = voicechat.getConnectionOf(player.getUniqueId());
+        return after != null && isIn(after, group) ? null : "You can't join that group.";
     }
 
     private String leave(Player player, Request request) {
