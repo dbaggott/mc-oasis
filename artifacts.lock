@@ -53,7 +53,7 @@ plugin  GrimAC         2.3.74           3ac71c0b6ef8ab586c1dd3ab4c0b3254394ef39d
 plugin  voicechat      bukkit-2.6.25    f39f2e840873aa08e0ccec733fdc824ed4c3b9282e027fd6f18a79006eebad20  https://cdn.modrinth.com/data/9eGKb6K1/versions/5OqsnSs7/voicechat-bukkit-2.6.25.jar
 plugin  SimpleVoice-Geyser  0.1.5     b2d267d7a40ada2094fed783aa9f901ae54978c62a7137a81437649c76f41176  https://cdn.modrinth.com/data/GJLuArlK/versions/uXUs0SJS/Svg-Spigot-0.1.5.jar
 plugin  WorldEdit      7.4.6            e0ce67d870ad1fef8a40dd9d7926360caf3bb44722438545d6b20b55f82a0c91  https://cdn.modrinth.com/data/1u6JkXh5/versions/YFnqiUlL/worldedit-bukkit-7.4.6.jar
-plugin  WorldGuard     7.0.21           070223c535629f3f5d15f002388c1e3ae615a5f4ba051e7ccfb5d716540547a9  https://cdn.modrinth.com/data/DKY9btbd/versions/fiHLM6oY/worldguard-bukkit-7.0.21.jar
+plugin  WorldGuard     7.0.22           63cd44720f57312dc23bdeddab8996c4a9453f977ed7fece546fedb916e42291  https://cdn.modrinth.com/data/DKY9btbd/versions/dsmlZDF4/worldguard-bukkit-7.0.22.jar
 plugin  TradeCycle     2.1.0            4ee533db5ef8241f58ebe8eff8befc02043142ea5879e26989fbf279fe0822d0  https://cdn.modrinth.com/data/GpyBM69F/versions/oYCeMLy6/TradeCycle-2.1.0.jar
 plugin  TAB            6.2.1            0b6a21af6fd3b113c05821daaed00ff92234a84ca94b29b3aec0ef1bd313b8a9  https://cdn.modrinth.com/data/gG7VFbG0/versions/Bu3K2CAM/TAB%20v6.2.1.jar
 plugin  LibertyBans    1.1.4            57303df011ff49747856af4ed818546f19b5dd84b8c627a6666431d0df962634  https://cdn.modrinth.com/data/PgXAUxLZ/versions/7WLjonzv/LibertyBans_Release-1.1.4.jar
@@ -95,7 +95,7 @@ library  luckperms-api                    5.5                    cd910f936adc4de
 library  voicechat-api                    2.6.25                 d827114efa4913c2727e8ec92ef4b1473a93a47452f5b05a72e6a3cbacda22ed  https://maven.maxhenkel.de/repository/public/de/maxhenkel/voicechat/voicechat-api/2.6.25/voicechat-api-2.6.25.jar
 library  libertybans-api                  1.1.4                  7d026646e5f14123f225d13d96a9c416cbf7952da301a58cc9328578c578eb5f  https://mvn-repo.arim.space/affero-gpl3/space/arim/libertybans/bans-api/1.1.4/bans-api-1.1.4.jar
 library  omnibus                          1.1.0-RC2              9cf3905dd5ff84682b1d82d6facc84b7d6faa5b77075261bbc808cdc92c57f3d  https://mvn-repo.arim.space/lesser-gpl3/space/arim/omnibus/omnibus/1.1.0-RC2/omnibus-1.1.0-RC2.jar
-library  worldguard-core                  7.0.21                 87db4b92104589e05adcdf070a84c3bc351e93f759f71f182d15acddddf96788  https://maven.enginehub.org/repo/com/sk89q/worldguard/worldguard-core/7.0.21/worldguard-core-7.0.21.jar
+library  worldguard-core                  7.0.22                 17dfd0ab5e006da5c1114d8a14ed105d9c03216957dfdbba4e96dc2066c5cd9c  https://maven.enginehub.org/repo/com/sk89q/worldguard/worldguard-core/7.0.22/worldguard-core-7.0.22.jar
 library  worldedit-core                   7.4.6                  fa796d6b903f79aaa4348d510729e0526182e7c9df752865da1b690710c8d1fb  https://maven.enginehub.org/repo/com/sk89q/worldedit/worldedit-core/7.4.6/worldedit-core-7.4.6.jar
 library  worldedit-bukkit                 7.4.6                  d1731b62471819df95a7305b54b4435bf5dae978d073362ff737cb64c7988f89  https://maven.enginehub.org/repo/com/sk89q/worldedit/worldedit-bukkit/7.4.6/worldedit-bukkit-7.4.6.jar
 
