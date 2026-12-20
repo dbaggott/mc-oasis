@@ -33,6 +33,10 @@ playerlist-objective:
   enabled: false
 proxy-support:
   enabled: false
+per-world-playerlist:
+  enabled: false
+  # TAB's default, which TAB warns about when missing; there are no such worlds.
+  disable-condition: '%world%=ignoredworld|%world%=build'
 
 # Settings TAB warns about or converts the file for when they're missing, at
 # its defaults.
@@ -50,4 +54,4 @@ components:
 
 # The format this file is written in. An older or missing one makes TAB convert
 # the file at start.
-config-version: 7
+config-version: 8
