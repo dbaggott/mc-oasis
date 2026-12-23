@@ -41,7 +41,7 @@
 
 server  paper          26.3-277      7b1ede07ecd07adea3b6fa1f6438a4e05c9ad7884306f9f91529e702be66c425  https://fill-data.papermc.io/v1/objects/7b1ede07ecd07adea3b6fa1f6438a4e05c9ad7884306f9f91529e702be66c425/paper-26.3-277.jar
 
-plugin  Geyser-Spigot  2.12.2-1349   224c485181ab34374f92f124ba0bd5fefcefcb16a0d72e52144b0f7921a13b86  https://download.geysermc.org/v2/projects/geyser/versions/2.12.2/builds/1349/downloads/spigot
+plugin  Geyser-Spigot  2.12.2-1351   302b347622749147abbce5741e550a72cbd52801c529a6d0f56ba10665b0da55  https://download.geysermc.org/v2/projects/geyser/versions/2.12.2/builds/1351/downloads/spigot
 plugin  floodgate      2.2.5-143     139e2cf7fbe5cc58f2533c1fc560395cbf1b7cd304667c6b19537e1486c628f1  https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/143/downloads/spigot
 extension  mcxboxbroadcast  167  cc094853495484e00e5d4f8836dfc079193d85692c4ca5ed11c177ec6418ea5b  https://github.com/MCXboxBroadcast/Broadcaster/releases/download/167/MCXboxBroadcastExtension.jar
 plugin  Chunky         1.5.123       a41a6e60f4c533a0f963a8678b85c22a0effba976b7587b0789bce806b339eef  https://cdn.modrinth.com/data/fALzjamp/versions/5DNJikGG/Chunky-Bukkit-1.5.123.jar
