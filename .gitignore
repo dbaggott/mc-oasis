@@ -12,3 +12,8 @@ out
 # JetBrains IDEs
 .idea/
 *.iml
+*.ipr
+*.iws
+
+# macOS
+.DS_Store
