@@ -194,7 +194,7 @@ Taverns line in `artifacts.lock` did.
 
 The pack also carries the `assets/` folder of the pinned Dungeons and Taverns zip, which is its resource pack as well
 as its datapack: the textures and names of its charts, keys and potions. `scripts/java-pack.sh` adds it at build from
-the zip `scripts/fetch-artifacts.sh` verified, and fails if a path in it is also in `resourcepack/`. Bedrock players
+the zip `artifacts.lock` pins, and fails if a path in it is also in `resourcepack/`. Bedrock players
 see those items with their vanilla look.
 
 Bedrock players get `resourcepack-bedrock/` from Geyser instead. Raise the `version` in its `manifest.json` (header and
