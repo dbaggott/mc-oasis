@@ -9,9 +9,9 @@ import net.kyori.adventure.audience.Audience;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
-import org.bukkit.block.BlockState;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -44,26 +44,18 @@ final class Protection implements Listener {
     // Last, once nothing else can turn the placing away.
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
-        Block block = event.getBlockPlaced();
-        if (!Storage.isStorage(block)) {
-            return;
+        if (Storage.isStorage(event.getBlockPlaced())) {
+            giveLock(event.getBlockPlaced(), event.getPlayer());
         }
-        Player player = event.getPlayer();
+    }
+
+    /** For storage the player just made: the first half's lock if it joined a chest, or one of their own. */
+    private void giveLock(Block block, Player player) {
         Optional<Block> firstHalf = Storage.otherHalf(block);
         if (firstHalf.isEmpty()) {
             storage.setLock(block, Lock.placedBy(player.getUniqueId()));
-            ((Audience) player).sendActionBar(Messages.placed(Storage.noun(block)));
-            return;
-        }
-        Optional<Lock> lock = storage.lock(firstHalf.get());
-        if (lock.isEmpty()) {
-            ((Audience) player).sendMessage(Messages.joinedUnowned());
-            return;
-        }
-        storage.setLock(block, lock.get());
-        if (!lock.get().owner().equals(player.getUniqueId())) {
-            ((Audience) player).sendMessage(
-                    Messages.joined(names.of(lock.get().owner()), lock.get().opensFor(player.getUniqueId())));
+        } else {
+            storage.lock(firstHalf.get()).ifPresent(lock -> storage.setLock(block, lock));
         }
     }
 
@@ -77,9 +69,8 @@ final class Protection implements Listener {
         }
         Player player = event.getPlayer();
         plugin.getServer().getScheduler().runTask(plugin, () -> {
-            if (Storage.isStorage(below) && storage.lock(below).isEmpty()) {
-                storage.setLock(below, Lock.placedBy(player.getUniqueId()));
-                ((Audience) player).sendActionBar(Messages.placed(Storage.noun(below)));
+            if (Storage.isStorage(below)) {
+                giveLock(below, player);
             }
         });
     }
@@ -89,9 +80,13 @@ final class Protection implements Listener {
         Player player = event.getPlayer();
         storage.lock(event.getBlock())
                 .filter(lock -> !lock.opensFor(player.getUniqueId()) && !OasisLocks.isStaff(player))
-                .ifPresent(lock -> event.denyWithMessageAndSound(
-                        Messages.locked(Storage.noun(event.getBlock()), names.of(lock.owner())),
-                        event.getLockedSound()));
+                .ifPresent(lock -> {
+                    event.setResult(Event.Result.DENY);
+                    // The event's own message shows above the hotbar.
+                    event.setLockedMessage(null);
+                    ((Audience) player).sendMessage(
+                            Messages.locked(Storage.noun(event.getBlock()), names.of(lock.owner())));
+                });
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -101,7 +96,7 @@ final class Protection implements Listener {
                 .filter(lock -> !lock.breaksFor(player.getUniqueId()) && !OasisLocks.isStaff(player))
                 .ifPresent(lock -> {
                     event.setCancelled(true);
-                    ((Audience) player).sendActionBar(
+                    ((Audience) player).sendMessage(
                             Messages.cantBreak(Storage.noun(event.getBlock()), names.of(lock.owner())));
                 });
     }
@@ -138,11 +133,10 @@ final class Protection implements Listener {
     }
 
     // Travelling to the End rebuilds the platform there, breaking what's on it.
+    // The rest is still rebuilt, so whoever arrives has a floor.
     @EventHandler(ignoreCancelled = true)
     public void onPortalCreate(PortalCreateEvent event) {
-        if (event.getBlocks().stream().map(BlockState::getBlock).anyMatch(this::isLocked)) {
-            event.setCancelled(true);
-        }
+        event.getBlocks().removeIf(state -> isLocked(state.getBlock()));
     }
 
     private void keepFromPiston(Cancellable event, List<Block> blocks) {

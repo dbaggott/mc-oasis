@@ -1,35 +1,47 @@
 package com.oasissmp.locks;
 
-import java.util.Arrays;
 import java.util.Comparator;
-import java.util.Optional;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
-import org.bukkit.OfflinePlayer;
+import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.Server;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
 
-/** Players' names and ids, for everyone who has joined, online or not. */
-final class Names {
+/**
+ * The name each player who has joined was last on under. Read once at start:
+ * the server keeps each in a file of its own.
+ */
+final class Names implements Listener {
 
-    private final Server server;
+    private final Map<UUID, String> names = new ConcurrentHashMap<>();
 
     Names(Server server) {
-        this.server = server;
+        for (var player : server.getOfflinePlayers()) {
+            if (player.getName() != null) {
+                names.put(player.getUniqueId(), player.getName());
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        names.put(player.getUniqueId(), player.getName());
     }
 
     String of(UUID player) {
-        String name = server.getOfflinePlayer(player).getName();
-        return name == null ? "another player" : name;
+        return names.getOrDefault(player, "another player");
     }
 
-    Optional<UUID> find(String name) {
-        // The server's cache first: reading everyone's saved name takes a file
-        // each. Of several players saved under a name, the last one on has it now.
-        return Optional.<OfflinePlayer>ofNullable(server.getPlayerExact(name))
-                .or(() -> Optional.ofNullable(server.getOfflinePlayerIfCached(name))
-                        .filter(OfflinePlayer::hasPlayedBefore))
-                .or(() -> Arrays.stream(server.getOfflinePlayers())
-                        .filter(player -> name.equalsIgnoreCase(player.getName()))
-                        .max(Comparator.comparingLong(OfflinePlayer::getLastSeen)))
-                .map(OfflinePlayer::getUniqueId);
+    /** Everyone, by name. */
+    List<UUID> everyone() {
+        return names.entrySet().stream()
+                .sorted(Map.Entry.comparingByValue(String.CASE_INSENSITIVE_ORDER.thenComparing(Comparator.naturalOrder())))
+                .map(Map.Entry::getKey).toList();
     }
 }

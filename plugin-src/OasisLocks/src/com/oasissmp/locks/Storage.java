@@ -13,7 +13,7 @@ import org.bukkit.block.Chest;
 import org.bukkit.block.DoubleChest;
 import org.bukkit.block.ShulkerBox;
 import org.bukkit.block.TileState;
-import org.bukkit.entity.HumanEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.persistence.PersistentDataContainer;
@@ -62,12 +62,17 @@ final class Storage {
 
     /** The lock on the block an inventory belongs to. */
     Optional<Lock> lock(Inventory inventory) {
+        return block(inventory).flatMap(this::lock);
+    }
+
+    // For a double chest, its left half.
+    private static Optional<Block> block(Inventory inventory) {
         InventoryHolder holder = inventory.getHolder(false);
         if (holder instanceof DoubleChest chest) {
             holder = chest.getLeftSide(false);
         }
         return isStorage(holder) && holder instanceof TileState state && state.isPlaced()
-                ? lock(state.getBlock()) : Optional.empty();
+                ? Optional.of(state.getBlock()) : Optional.empty();
     }
 
     void setLock(Block block, Lock lock) {
@@ -75,10 +80,13 @@ final class Storage {
         otherHalf(block).ifPresent(half -> write(half, lock));
     }
 
-    /** Who has the storage open. */
-    static List<HumanEntity> viewers(Block block) {
-        return block.getState(false) instanceof InventoryHolder holder
-                ? List.copyOf(holder.getInventory().getViewers()) : List.of();
+    /**
+     * Whether the player has this storage open. Asked of the player, since the
+     * block's own inventory doesn't know who has a double chest open.
+     */
+    static boolean isOpenFor(Player player, Block block) {
+        return block(player.getOpenInventory().getTopInventory())
+                .filter(open -> open.equals(block) || otherHalf(block).filter(open::equals).isPresent()).isPresent();
     }
 
     /**

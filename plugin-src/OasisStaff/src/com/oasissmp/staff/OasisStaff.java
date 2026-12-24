@@ -283,6 +283,8 @@ public final class OasisStaff extends JavaPlugin implements Listener {
         }
         setOnDuty(player, onDuty);
         updateContext(player);
+        // Some commands are only for staff on duty.
+        player.updateCommands();
         sender.sendMessage(Component.text("You're " + duty + " duty, in "
                 + (onDuty ? "creative" : "survival") + ", with your " + duty
                 + "-duty inventory and XP.", NamedTextColor.GREEN));
