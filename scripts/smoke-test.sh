@@ -887,30 +887,14 @@ if [[ "$items_dropped" != 0 ]]; then
   echo "error: Technoblade dropped ${items_dropped} items when killed, near ${dead_x} ${dead_y} ${dead_z}" >&2
   exit 1
 fi
-# A 1x1 cell, walls two high on each side of the block the pig is in. It may
-# walk off before the walls are up, so they are built again around wherever it
-# is until it is inside them.
-trapped_at=""
-for _ in 1 2 3; do
-  reply="$(technoblade)"
-  read -r x y z <<<"$(technoblade_at "$reply")"
-  if [[ -z "$z" ]]; then
-    echo "error: /technoblade didn't report where Technoblade is now: '${reply}'" >&2
-    exit 1
-  fi
-  rcon fill $((x - 1)) "$y" $((z - 1)) $((x + 1)) $((y + 1)) $((z - 1)) minecraft:stone >/dev/null
-  rcon fill $((x - 1)) "$y" $((z + 1)) $((x + 1)) $((y + 1)) $((z + 1)) minecraft:stone >/dev/null
-  rcon fill $((x - 1)) "$y" "$z" $((x - 1)) $((y + 1)) "$z" minecraft:stone >/dev/null
-  rcon fill $((x + 1)) "$y" "$z" $((x + 1)) $((y + 1)) "$z" minecraft:stone >/dev/null
-  if [[ "$(technoblade_at "$(technoblade)")" == "$x $y $z" ]]; then
-    trapped_at="$x $y $z"
-    break
-  fi
-done
-if [[ -z "$trapped_at" ]]; then
-  echo "error: couldn't box Technoblade in: it kept walking off" >&2
-  exit 1
-fi
+# A 1x1 cell with walls two high, built before the pig is put in it, since a
+# loose pig walks off while walls go up around it. Clear of 5000 5000, where the
+# pig is added again below: a column's surface there would be the wall's top.
+read -r x y z <<<"5030 301 5030"
+trapped_at="$x $y $z"
+rcon fill $((x - 1)) "$y" $((z - 1)) $((x + 1)) $((y + 1)) $((z + 1)) minecraft:stone >/dev/null
+rcon fill "$x" "$y" "$z" "$x" $((y + 1)) "$z" minecraft:air >/dev/null
+rcon technoblade respawn "$x" "$z" >/dev/null
 trapped_logged="Technoblade teleported out of a trap at ${trapped_at} in minecraft:overworld"
 deadline=$((SECONDS + 30))
 until reply="$(technoblade)" && read -r px _ pz <<<"$(technoblade_at "$reply")" \

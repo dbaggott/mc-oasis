@@ -2,9 +2,8 @@
 # Builds the Java resource pack into <dir>/oasis-pack-<sha1>.zip and prints
 # <sha1>. The pack is resourcepack/ plus the assets/ folder of the Dungeons and
 # Taverns datapack, which doubles as its resource pack: its chart and key
-# models, textures and names. That comes from the zip scripts/fetch-artifacts.sh
-# fetches, so run that first; the zip has to have the sha256 artifacts.lock
-# pins, or the pack would differ from the one CI builds and the site serves.
+# models, textures and names. That comes from the zip artifacts.lock pins,
+# fetched through scripts/cached-fetch.sh and its cache.
 # The site serves it at https://www.oasis-smp.com/assets/oasis-pack-<sha1>.zip,
 # and the server image names that URL and SHA-1 (RESOURCE_PACK and
 # RESOURCE_PACK_SHA1 in the Dockerfile). Run from anywhere; <dir> is created if
@@ -19,17 +18,12 @@ if [[ $# -ne 1 ]]; then
 fi
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
-dnt="${repo_root}/build/artifacts/datapacks/20-dungeons-and-taverns.zip"
-pinned="$(awk '$1 == "datapack" && $2 == "20-dungeons-and-taverns" { print $4 }' "${repo_root}/artifacts.lock")"
-if [[ ! -f "$dnt" ]]; then
-  echo "error: ${dnt} is missing; run scripts/fetch-artifacts.sh first" >&2
+read -r sha256 url < <(awk '$1 == "datapack" && $2 == "20-dungeons-and-taverns" { print $4, $5 }' "${repo_root}/artifacts.lock") || true
+if [[ -z "${url:-}" ]]; then
+  echo "error: artifacts.lock has no 20-dungeons-and-taverns datapack" >&2
   exit 1
 fi
-actual="$(python3 -I -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$dnt")"
-if [[ -z "$pinned" || "$actual" != "$pinned" ]]; then
-  echo "error: ${dnt} isn't the version artifacts.lock pins; run scripts/fetch-artifacts.sh again" >&2
-  exit 1
-fi
+dnt="$("${repo_root}/scripts/cached-fetch.sh" "$url" "$sha256")"
 
 staged=""
 tree=""
