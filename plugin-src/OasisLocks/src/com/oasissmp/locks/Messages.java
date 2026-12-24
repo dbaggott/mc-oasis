@@ -33,9 +33,10 @@ final class Messages {
     static Component summary(String owner, List<String> allowed, Lock lock) {
         return note("Owner: " + owner
                 + "\nLocked: " + onOff(lock.locked())
-                + "\nAllowed players: " + (allowed.isEmpty() ? "none" : String.join(", ", allowed))
-                + "\nHoppers: " + onOff(lock.hoppers())
-                + "\nCopper golems: " + onOff(lock.golems()));
+                // The rest applies only while it's locked.
+                + (lock.locked() ? "\nAllowed players: " + (allowed.isEmpty() ? "none" : String.join(", ", allowed))
+                        + "\nHoppers: " + onOff(lock.hoppers())
+                        + "\nCopper golems: " + onOff(lock.golems()) : ""));
     }
 
     static Component playersOnly() {

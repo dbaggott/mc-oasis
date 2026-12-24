@@ -6,9 +6,11 @@ import io.papermc.paper.registry.data.dialog.DialogBase;
 import io.papermc.paper.registry.data.dialog.action.DialogAction;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
@@ -71,27 +73,48 @@ final class Menu implements Listener {
     }
 
     private void showSettings(Player player, Block block) {
-        changeable(player, block).ifPresent(lock -> show(player, title(lock, block), 1, List.of(
-                setting("Locked", lock.locked(), player, block, now -> now.withLocked(!lock.locked())),
-                setting("Hoppers", lock.hoppers(), player, block, now -> now.withHoppers(!lock.hoppers())),
-                setting("Copper golems", lock.golems(), player, block, now -> now.withGolems(!lock.golems())),
-                button(Component.text("Allowed players"), player, () -> showPlayers(player, block))),
-                ActionButton.builder(Component.text("Done")).build()));
-    }
-
-    private void showPlayers(Player player, Block block) {
-        changeable(player, block).ifPresent(lock -> show(player, "Allowed players", 2,
-                names.everyone().stream().filter(other -> !other.equals(lock.owner()))
-                        .map(other -> playerButton(player, block, lock, other)).toList(),
-                button(Component.text("Back"), player, () -> showSettings(player, block))));
-    }
-
-    private ActionButton playerButton(Player player, Block block, Lock lock, UUID other) {
-        boolean allowed = lock.allowed().contains(other);
-        return button(label(names.of(other), allowed), player, () -> {
-            change(player, block, now -> now.withAllowed(other, !allowed));
-            showPlayers(player, block);
+        changeable(player, block).ifPresent(lock -> {
+            List<ActionButton> buttons = new ArrayList<>();
+            buttons.add(setting("Locked", lock.locked(), player, block, now -> now.withLocked(!lock.locked())));
+            // Unlocked, it's open to everyone and everything, so nothing else applies.
+            if (lock.locked()) {
+                buttons.add(setting("Hoppers", lock.hoppers(), player, block,
+                        now -> now.withHoppers(!lock.hoppers())));
+                buttons.add(setting("Copper golems", lock.golems(), player, block,
+                        now -> now.withGolems(!lock.golems())));
+                buttons.add(button(Component.text("Allowed players"), player, () -> showPlayers(player, block)));
+            }
+            show(player, title(lock, block), 1, buttons, ActionButton.builder(Component.text("Done")).build());
         });
+    }
+
+    // Kept short: who's allowed now, and who's on to be allowed.
+    private void showPlayers(Player player, Block block) {
+        changeable(player, block).ifPresent(lock -> {
+            List<ActionButton> buttons = new ArrayList<>(playerButtons(player, block, lock,
+                    other -> lock.allowed().contains(other) || plugin.getServer().getPlayer(other) != null,
+                    () -> showPlayers(player, block)));
+            buttons.add(button(Component.text("All players"), player, () -> showAllPlayers(player, block)));
+            show(player, "Allowed players", 2, buttons,
+                    button(Component.text("Back"), player, () -> showSettings(player, block)));
+        });
+    }
+
+    private void showAllPlayers(Player player, Block block) {
+        changeable(player, block).ifPresent(lock -> show(player, "All players", 2,
+                playerButtons(player, block, lock, other -> true, () -> showAllPlayers(player, block)),
+                button(Component.text("Back"), player, () -> showPlayers(player, block))));
+    }
+
+    private List<ActionButton> playerButtons(
+            Player player, Block block, Lock lock, Predicate<UUID> listed, Runnable showAgain) {
+        return names.everyone().stream().filter(other -> !other.equals(lock.owner())).filter(listed).map(other -> {
+            boolean allowed = lock.allowed().contains(other);
+            return button(label(names.of(other), allowed), player, () -> {
+                change(player, block, now -> now.withAllowed(other, !allowed));
+                showAgain.run();
+            });
+        }).toList();
     }
 
     private ActionButton setting(String name, boolean on, Player player, Block block, UnaryOperator<Lock> flip) {
