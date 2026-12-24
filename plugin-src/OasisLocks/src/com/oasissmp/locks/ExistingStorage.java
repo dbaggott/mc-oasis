@@ -5,7 +5,6 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +18,7 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.plugin.Plugin;
 import org.prism_mc.prism.api.activities.Activity;
+import org.prism_mc.prism.api.activities.ActivityQuery;
 import org.prism_mc.prism.api.containers.PlayerContainer;
 import org.prism_mc.prism.api.util.Coordinate;
 import org.prism_mc.prism.paper.api.PrismPaperApi;
@@ -54,24 +54,25 @@ final class ExistingStorage {
                         .actionTypeKey("block-place")
                         .affectedBlocks(storageBlocks())
                         .grouped(false)
+                        .sort(ActivityQuery.Sort.DESCENDING)
                         .build())
                 .thenAcceptAsync(this::lock, plugin.getServer().getScheduler().getMainThreadExecutor(plugin))
                 .exceptionally(this::failed);
     }
 
+    // Named as Prism logs them, without the namespace.
     private static List<String> storageBlocks() {
         List<Material> blocks = new ArrayList<>(Tag.SHULKER_BOXES.getValues());
         blocks.addAll(Tag.COPPER_CHESTS.getValues());
         blocks.addAll(List.of(Material.CHEST, Material.TRAPPED_CHEST, Material.BARREL));
-        return blocks.stream().map(block -> block.getKey().toString()).toList();
+        return blocks.stream().map(block -> block.getKey().getKey()).toList();
     }
 
     private void lock(List<Activity> placings) {
         // Who last placed storage at each place, the earliest placed first, so
         // a double chest goes to whoever placed its first half.
         Map<Place, UUID> owners = new LinkedHashMap<>();
-        placings.stream().filter(placing -> !placing.reversed())
-                .sorted(Comparator.comparingLong(Activity::timestamp))
+        placings.reversed().stream().filter(placing -> !placing.reversed())
                 .forEach(placing -> {
                     Coordinate at = placing.coordinate();
                     Place place = new Place(placing.worldUuid(), at.intX(), at.intY(), at.intZ());
@@ -87,7 +88,8 @@ final class ExistingStorage {
         }
         all.thenRun(() -> {
             finish();
-            plugin.getLogger().info("Locked " + locked + " chests, barrels and shulker boxes placed before now");
+            plugin.getLogger().info("Locked " + locked + " chests, barrels and shulker boxes placed before now, at "
+                    + owners.size() + " places in Prism's log");
         }).exceptionally(this::failed);
     }
 
