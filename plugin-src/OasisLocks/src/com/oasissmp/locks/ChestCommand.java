@@ -18,6 +18,7 @@ import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Server;
 import org.bukkit.block.Block;
+import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
 
 /**
@@ -162,6 +163,10 @@ final class ChestCommand {
         }
         Result result = change.to(lock.get(), noun);
         storage.setLock(target.get(), result.lock());
+        // The lock is only checked on opening.
+        Storage.viewers(target.get()).stream()
+                .filter(viewer -> !result.lock().opensFor(viewer.getUniqueId()) && !OasisLocks.isStaff(viewer))
+                .forEach(HumanEntity::closeInventory);
         sender.sendMessage(result.message());
         return Command.SINGLE_SUCCESS;
     }

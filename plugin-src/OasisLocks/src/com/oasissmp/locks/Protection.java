@@ -4,8 +4,12 @@ import io.papermc.paper.event.block.BlockLockCheckEvent;
 import io.papermc.paper.event.entity.ItemTransportingEntityValidateTargetEvent;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.kyori.adventure.audience.Audience;
+import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.BlockState;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.EventHandler;
@@ -19,14 +23,20 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
+import org.bukkit.event.world.PortalCreateEvent;
+import org.bukkit.plugin.Plugin;
 
 /** Gives storage its {@link Lock} as it's placed, and holds everyone and everything to it. */
 final class Protection implements Listener {
 
+    private static final Set<Material> GOLEM_HEADS = Set.of(Material.CARVED_PUMPKIN, Material.JACK_O_LANTERN);
+
+    private final Plugin plugin;
     private final Storage storage;
     private final Names names;
 
-    Protection(Storage storage, Names names) {
+    Protection(Plugin plugin, Storage storage, Names names) {
+        this.plugin = plugin;
         this.storage = storage;
         this.names = names;
     }
@@ -55,6 +65,23 @@ final class Protection implements Listener {
             ((Audience) player).sendMessage(
                     Messages.joined(names.of(lock.get().owner()), lock.get().opensFor(player.getUniqueId())));
         }
+    }
+
+    // A pumpkin on a copper block makes a copper golem, and the copper block a
+    // copper chest, once the pumpkin is placed.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBuildGolem(BlockPlaceEvent event) {
+        Block below = event.getBlockPlaced().getRelative(BlockFace.DOWN);
+        if (!GOLEM_HEADS.contains(event.getBlockPlaced().getType()) || Storage.isStorage(below)) {
+            return;
+        }
+        Player player = event.getPlayer();
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (Storage.isStorage(below) && storage.lock(below).isEmpty()) {
+                storage.setLock(below, Lock.placedBy(player.getUniqueId()));
+                ((Audience) player).sendActionBar(Messages.placed(Storage.noun(below)));
+            }
+        });
     }
 
     @EventHandler
@@ -108,6 +135,14 @@ final class Protection implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onPistonRetract(BlockPistonRetractEvent event) {
         keepFromPiston(event, event.getBlocks());
+    }
+
+    // Travelling to the End rebuilds the platform there, breaking what's on it.
+    @EventHandler(ignoreCancelled = true)
+    public void onPortalCreate(PortalCreateEvent event) {
+        if (event.getBlocks().stream().map(BlockState::getBlock).anyMatch(this::isLocked)) {
+            event.setCancelled(true);
+        }
     }
 
     private void keepFromPiston(Cancellable event, List<Block> blocks) {

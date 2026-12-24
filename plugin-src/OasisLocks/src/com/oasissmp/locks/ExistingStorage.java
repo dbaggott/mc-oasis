@@ -47,8 +47,10 @@ final class ExistingStorage {
             return;
         }
         PrismPaperApi prism = plugin.getServer().getServicesManager().load(PrismPaperApi.class);
+        // Logged rather than thrown, so the locks already set still hold.
         if (prism == null) {
-            throw new IllegalStateException("Prism's API isn't registered");
+            failed(new IllegalStateException("Prism's API isn't registered"));
+            return;
         }
         prism.lookup(PaperActivityQuery.builder()
                         .actionTypeKey("block-place")

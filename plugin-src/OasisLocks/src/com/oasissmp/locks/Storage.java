@@ -13,6 +13,7 @@ import org.bukkit.block.Chest;
 import org.bukkit.block.DoubleChest;
 import org.bukkit.block.ShulkerBox;
 import org.bukkit.block.TileState;
+import org.bukkit.entity.HumanEntity;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.persistence.PersistentDataContainer;
@@ -72,6 +73,12 @@ final class Storage {
     void setLock(Block block, Lock lock) {
         write(block, lock);
         otherHalf(block).ifPresent(half -> write(half, lock));
+    }
+
+    /** Who has the storage open. */
+    static List<HumanEntity> viewers(Block block) {
+        return block.getState(false) instanceof InventoryHolder holder
+                ? List.copyOf(holder.getInventory().getViewers()) : List.of();
     }
 
     /**
