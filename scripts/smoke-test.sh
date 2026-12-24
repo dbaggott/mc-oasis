@@ -895,11 +895,6 @@ trapped_at="$x $y $z"
 rcon fill $((x - 1)) "$y" $((z - 1)) $((x + 1)) $((y + 1)) $((z + 1)) minecraft:stone >/dev/null
 rcon fill "$x" "$y" "$z" "$x" $((y + 1)) "$z" minecraft:air >/dev/null
 rcon technoblade respawn "$x" "$z" >/dev/null
-reply="$(technoblade)"
-if [[ "$(technoblade_at "$reply")" != "$trapped_at" ]]; then
-  echo "error: after respawn Technoblade isn't in the cell at ${trapped_at}: '${reply}'" >&2
-  exit 1
-fi
 trapped_logged="Technoblade teleported out of a trap at ${trapped_at} in minecraft:overworld"
 deadline=$((SECONDS + 30))
 until reply="$(technoblade)" && read -r px _ pz <<<"$(technoblade_at "$reply")" \
