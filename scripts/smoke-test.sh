@@ -569,30 +569,31 @@ for file in "${lp_storage}"/groups/*.yml; do
     | "\(.key)\t\(.value)\t\(.context // {} | to_entries | sort_by(.key) | map("\(.key)=\(.value)") | join(","))"' <<<"$exported")"
   # Each node as its key, value and contexts (`key=value`, comma-separated, in
   # key order), a tab between. A prefix is printed once its priority and
-  # contexts are read.
+  # contexts are read, and a permission once its value and contexts are.
   if ! nodes="$(awk '
-    function prefix_done() {
-      if (prefix != "" && priority == "") exit 1
+    function node_done() {
+      if (prefix != "" && priority == "" || node != "" && value == "") exit 1
       if (prefix != "") print "prefix." priority "." prefix "\ttrue\t" context
-      prefix = priority = context = in_context = ""
+      if (node != "") print node "\t" value "\t" context
+      prefix = priority = node = value = context = in_context = ""
     }
     /^[[:space:]]*(#|$)/ || /^name: / { next }
-    /^[a-z]+:$/ { prefix_done(); section = $1; next }
-    section == "permissions:" && /^- [^ :]+$/ { print $2 "\ttrue"; next }
-    section == "permissions:" && /^- [^ :]+:$/ { node = substr($2, 1, length($2) - 1); next }
-    section == "permissions:" && /^    value: (true|false)$/ && node != "" { print node "\t" $2; node = ""; next }
+    /^[a-z]+:$/ { node_done(); section = $1; next }
+    section == "permissions:" && /^- [^ :]+$/ { node_done(); node = $2; value = "true"; next }
+    section == "permissions:" && /^- [^ :]+:$/ { node_done(); node = substr($2, 1, length($2) - 1); next }
+    section == "permissions:" && /^    value: (true|false)$/ && node != "" && value == "" { value = $2; next }
     section == "parents:" && /^- [^ :]+$/ { print "group." $2 "\ttrue"; next }
-    section == "prefixes:" && /^- [^ :]+:$/ { prefix_done(); prefix = substr($2, 1, length($2) - 1); next }
-    section == "prefixes:" && /^- \x27[^\x27]+\x27:$/ { prefix_done(); prefix = substr($0, 4, length($0) - 5); next }
+    section == "prefixes:" && /^- [^ :]+:$/ { node_done(); prefix = substr($2, 1, length($2) - 1); next }
+    section == "prefixes:" && /^- \x27[^\x27]+\x27:$/ { node_done(); prefix = substr($0, 4, length($0) - 5); next }
     section == "prefixes:" && /^    priority: [0-9]+$/ && prefix != "" && priority == "" { priority = $2; next }
-    section == "prefixes:" && /^    context:$/ && priority != "" && in_context == "" { in_context = 1; next }
-    section == "prefixes:" && /^      [a-z0-9_-]+: \x27?[^ \x27]+\x27?$/ && in_context != "" {
-      value = $2; gsub(/\x27/, "", value)
-      context = context (context == "" ? "" : ",") substr($1, 1, length($1) - 1) "=" value
+    /^    context:$/ && (priority != "" || value != "") && in_context == "" { in_context = 1; next }
+    /^      [a-z0-9_-]+: \x27?[^ \x27]+\x27?$/ && in_context != "" {
+      context_value = $2; gsub(/\x27/, "", context_value)
+      context = context (context == "" ? "" : ",") substr($1, 1, length($1) - 1) "=" context_value
       next
     }
     { exit 1 }
-    END { prefix_done() }' "$file")"; then
+    END { node_done() }' "$file")"; then
     echo "error: ${file#"${repo_root}/"} isn't in the form LuckPerms writes" >&2
     exit 1
   fi
@@ -738,7 +739,7 @@ echo "/rules registered"
 # one of the server's own (/tp). It lists neither a namespaced label nor
 # /commands itself. Which ones a player is shown takes a player.
 reply="$(rcon commands | sed 's/\x1b\[[0-9;]*m//g')"
-for command in ban egg end endersee freeze graves "grim spectate" invsee locatorbar mute offduty onduty pvp rules silence technoblade tp unfreeze unsilence; do
+for command in ban chest egg end endersee freeze graves "grim spectate" invsee locatorbar mute offduty onduty pvp rules silence technoblade tp unfreeze unsilence; do
   if [[ "$reply" != *"/${command} - "* ]]; then
     echo "error: /commands didn't list /${command}: '${reply}'" >&2
     exit 1

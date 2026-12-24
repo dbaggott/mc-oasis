@@ -3,13 +3,19 @@
 # and InvSee++ logs what each one takes and gives to its own log file. Rolls
 # back and restores with /prism and its wand, and takes logged items into their
 # own inventory with /prism vault. Switches to any game mode: a trainee
-# moderator's denial of creative and adventure is lifted here.
+# moderator's denial of creative and adventure is lifted here. Does what
+# their owner can with anyone's chests, barrels and shulker boxes, and sees
+# their settings with /chest: owners, who inherit this, only on duty.
 name: moderator
 permissions:
 - invseeplusplus.endersee.edit
 - invseeplusplus.invsee.edit
 - oasisgamemodes.adventure
 - oasisgamemodes.creative
+- oasislocks.staff:
+    value: true
+    context:
+      staff-duty: 'on'
 - prism.drain
 - prism.extinguish
 - prism.modify
