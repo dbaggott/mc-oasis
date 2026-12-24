@@ -1,0 +1,10 @@
+name: OasisLocks
+version: 1.0.0
+main: com.oasissmp.locks.OasisLocks
+api-version: '26.3'
+description: Locks chests, barrels and shulker boxes to the player who placed them, who shares them with /chest
+depend: [prism]
+permissions:
+  oasislocks.staff:
+    description: Open, break and change the lock of anyone's chests, barrels and shulker boxes
+    default: false
