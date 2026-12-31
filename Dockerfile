@@ -121,21 +121,6 @@ COPY build/artifacts/plugins/WorldGuard.jar /WorldGuard.jar
 COPY scripts/patch-worldguard.py /patch-worldguard.py
 RUN mkdir /out && python /patch-worldguard.py /WorldGuard.jar /out/WorldGuard.jar
 
-# GrimAC with its bundled packetevents counting bubble columns as water, so
-# Grim stops setting back players riding one: grim-fluid-patch/ rewrites it,
-# and its class comment says why. Its tests, any test/**/*Test.java, run
-# against the patched jar's own code, and a failing one fails the build.
-# -path: the jar's manifest names a Class-Path of jars it doesn't ship.
-FROM eclipse-temurin:25-jdk-alpine@sha256:c7c3d0bdf7f2bbc5a05a6712ed334d198360105634ea9adf76fca94f381b1e3f AS grim
-COPY build/artifacts/plugins/GrimAC.jar /GrimAC.jar
-COPY grim-fluid-patch/ /patch/
-RUN javac --release 25 -Xlint:all -Werror -d /classes $(find /patch/src -name '*.java') \
-    && mkdir /out && java -cp /classes com.oasissmp.grimfluid.GrimFluidPatch /GrimAC.jar /out/GrimAC.jar \
-    && javac --release 25 -Xlint:all,-path -Werror -cp /out/GrimAC.jar -d /test-classes $(find /patch/test -name '*.java') \
-    && cd /patch/test && for test in $(find . -name '*Test.java'); do \
-      test="${test#./}" && java -cp /test-classes:/out/GrimAC.jar "$(echo "${test%.java}" | tr / .)" || exit 1; \
-    done
-
 # SimpleVoice-Geyser with /svg pswd's warning and confirm check only for a
 # typed password, rather than also after the Bedrock password form, and its
 # usage line naming the confirm and that a password can't have spaces:
@@ -311,7 +296,6 @@ COPY --from=libertybans /out/ /plugins/
 COPY --from=bedrock-pack /out/ /plugins/Geyser-Spigot/packs/
 COPY --from=worldguard /out/ /plugins/
 COPY --from=simplevoice-geyser /out/ /plugins/
-COPY --from=grim /out/ /plugins/
 # Plugin configs the repo owns, one folder per plugin by its declared name.
 # LuckPerms' groups and tracks are files here; which group each player is in
 # stays in its database on the world volume.

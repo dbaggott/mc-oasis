@@ -52,7 +52,7 @@ plugin  ViaVersion     5.13.2           76868b1f77c0dfafe844120ff8048e26f899b21e
 plugin  ViaBackwards   5.13.2           160582b694ceb3353bcaec726bab11570c52b5349e5dec457f2ce8263c00dc85  https://cdn.modrinth.com/data/NpvuJQoq/versions/dEwi3U1a/ViaBackwards-5.13.2.jar
 plugin  LuckPerms      v5.5.95-bukkit   f559bad1effa0eaa00f44191d13512dcce962f271186043ed7ee1c10f39f36cf  https://cdn.modrinth.com/data/Vebnzrzj/versions/kDV5uNjT/LuckPerms-Bukkit-5.5.95.jar
 plugin  ClickVillagers  paper-1.6.4      48590fb83d601ebe3abcd1cd6d5c24189e0a418b507b4bfb66e237d4801d610c  https://cdn.modrinth.com/data/BITzwT7B/versions/doOhiqAV/ClickVillagers-paper-1.6.4.jar
-plugin  GrimAC         2.3.74           3ac71c0b6ef8ab586c1dd3ab4c0b3254394ef39d048e4985efb2898b9fef628c  https://cdn.modrinth.com/data/LJNGWSvH/versions/baDrVvfo/grimac-bukkit-2.3.74.jar
+plugin  GrimAC         2.3.75           d5d0a8e9377273a14d8c42c43429265cdee729d912207c97640e0f7d6a764567  https://cdn.modrinth.com/data/LJNGWSvH/versions/G9nzusTV/grimac-bukkit-2.3.75.jar
 plugin  voicechat      bukkit-2.6.25    f39f2e840873aa08e0ccec733fdc824ed4c3b9282e027fd6f18a79006eebad20  https://cdn.modrinth.com/data/9eGKb6K1/versions/5OqsnSs7/voicechat-bukkit-2.6.25.jar
 plugin  SimpleVoice-Geyser  0.1.5     b2d267d7a40ada2094fed783aa9f901ae54978c62a7137a81437649c76f41176  https://cdn.modrinth.com/data/GJLuArlK/versions/uXUs0SJS/Svg-Spigot-0.1.5.jar
 plugin  WorldEdit      7.4.6            e0ce67d870ad1fef8a40dd9d7926360caf3bb44722438545d6b20b55f82a0c91  https://cdn.modrinth.com/data/1u6JkXh5/versions/YFnqiUlL/worldedit-bukkit-7.4.6.jar

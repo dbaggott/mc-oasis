@@ -42,7 +42,6 @@ data/                    server config files the repo owns, copied over the same
 datapacks/<name>/        the repo's own datapacks, each zipped as <name>.zip in the image
 plugin-src/<Name>/       the repo's own plugins, each a plugin.yml and Java sources under src/, compiled into <Name>.jar in the image; tests under test/ run at build
 hook-dupe-agent/         a Java agent the server starts with, which puts back tripwire hook duping; its class comment says how; tests under test/ run at build
-grim-fluid-patch/        run by the Docker build: patches GrimAC so bubble columns count as water and work as elevators; its class comment says why; tests under test/ run at build
 resourcepack/            the Java resource pack every player is required to take: Technoblade's crown, painted on the pig variant in datapacks/80-oasis-technoblade/, plus Dungeons and Taverns' charts and keys, added at build; CREDITS.txt says where they come from
 resourcepack-bedrock/    the Bedrock pack Geyser sends every Bedrock player: Technoblade's crown, modelled on the head of the pig OasisTechnoblade marks; CREDITS.txt says where it comes from
 scripts/
@@ -151,14 +150,6 @@ If it says the disabler's tags lack no vanilla enchantment, the disabler has cau
 its `COPY` and `RUN` lines. If it names a tag reference the disabler's copy lacks, check whether that tag holds DnT's
 own enchantments, and have the script restore the reference or leave it out.
 
-A GrimAC build fails the Docker build at `grim-fluid-patch/`, which is pinned to the one packetevents class it
-rewrites. To see whether the new build bundles packetevents with
-https://github.com/retrooper/packetevents/pull/1616, compile `grim-fluid-patch/test/` against the new jar and run
-its test with that jar on the classpath, as the `grim` stage in the `Dockerfile` does with the patched one. If it
-passes, drop the patch: `grim-fluid-patch/`, the `grim` stage and its `COPY --from=grim`, the smoke test's GrimAC
-check and its line above. If it fails, check `isFluid` is unchanged and pin the class's new sha256 in
-`GrimFluidPatch.java`.
-
 A LibertyBans bump also moves the three `libertybans-library` lines, the files its loader would otherwise download when
 the server starts, and `libertybans-api` and `omnibus`. `dependencies/self-implementation`, `dependencies/caffeine` and
 `dependencies/jakarta` inside the new `LibertyBans.jar` give each file's group, artifact, version and SHA-512, and the
@@ -184,7 +175,7 @@ the Paper build, the `adventure-*` libraries the Adventure version, `guava`, `br
 plugin's major and minor version, `voicechat-api` the Simple Voice Chat plugin, `libertybans-api` the LibertyBans
 plugin, `omnibus` the version `libertybans-api`'s parent POM names, `worldguard-core` the WorldGuard plugin, and
 `worldedit-core` and `worldedit-bukkit` the WorldEdit plugin. Changing the Java version
-means changing the JDK image and `--release` in the `Dockerfile`'s `repo-plugins` and `grim` stages too.
+means changing the JDK image and `--release` in the `Dockerfile`'s `repo-plugins` stage too.
 
 Worldgen datapacks (terrain and structures) shape the world only as it is first generated, and removing one
 from an existing world breaks what it generated. The comment at the top of `artifacts.lock` covers their

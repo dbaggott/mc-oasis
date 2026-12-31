@@ -18,8 +18,9 @@
 # GrimAC's placement checks that Litematica's Easy Place fails don't apply to
 # anyone, a hacked client's airplace or scaffold included: Easy Place puts the
 # schematic's block where you point, against air or a face you can't see and
-# without looking at it, and encodes the block's half or facing in the click
-# position. Grim's FarPlace check still limits how far away a block is placed.
+# without looking at it, encodes the block's half or facing in the click
+# position, and places both halves of a double slab in one tick. Grim's FarPlace
+# check still limits how far away a block is placed.
 name: default
 permissions:
 - bukkit.command.plugins:
@@ -44,5 +45,6 @@ permissions:
 - svg.vc.group.join
 - grim.exempt.airliquidplace
 - grim.exempt.fabricatedplace
+- grim.exempt.multiplace
 - grim.exempt.positionplace
 - grim.exempt.rotationplace
