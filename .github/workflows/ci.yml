@@ -73,7 +73,7 @@ jobs:
         run: |
           set -euo pipefail
           for file in "$ARTIFACT_CACHE_DIR"/*; do
-            if ! grep --quiet --fixed-strings " $(basename "$file") " artifacts.lock; then rm -v "$file"; fi
+            if ! grep --quiet --fixed-strings " $(basename "$file" .url) " artifacts.lock; then rm -v "$file"; fi
           done
 
       # The site job builds the same pack from the same tree, and the site
