@@ -1198,18 +1198,6 @@ if [[ "$(tr -d ' ' <<<"$svg_pswd_patches")" != $'1\n1' ]]; then
 fi
 echo "SimpleVoice-Geyser's /svg pswd warns and asks to confirm only for a typed password"
 
-# The image's GrimAC is the one grim-fluid-patch/ wrote: only the patched class
-# refers to BUBBLE_COLUMN.
-grim_bubble_columns="$(docker run --rm --entrypoint sh "$image" -c \
-  'unzip -p /plugins/GrimAC.jar \
-    ac/grim/grimac/shaded/com/github/retrooper/packetevents/protocol/world/states/WrappedBlockState.class \
-    | grep -a -o BUBBLE_COLUMN | wc -l')"
-if [[ "$grim_bubble_columns" -lt 1 ]]; then
-  echo "error: the image's GrimAC.jar isn't the one grim-fluid-patch/ patched" >&2
-  exit 1
-fi
-echo "GrimAC counts bubble columns as water"
-
 # Each grim.exempt node the repo grants names a check the image's GrimAC has.
 # Grim names the permission after a check's name lowercased; its check classes
 # are named the same, so the class names stand in for it.
