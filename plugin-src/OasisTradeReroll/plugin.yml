@@ -1,0 +1,6 @@
+name: OasisTradeReroll
+version: 1.0.0
+main: com.oasissmp.tradereroll.OasisTradeReroll
+api-version: '26.3'
+description: Lets Bedrock players reroll the trades of a villager nobody has traded with, from its trade screen
+depend: [Geyser-Spigot]
