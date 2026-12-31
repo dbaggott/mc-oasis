@@ -4,6 +4,7 @@ import java.util.stream.Collectors;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -19,6 +20,7 @@ import org.bukkit.inventory.MerchantRecipe;
 import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.geysermc.cumulus.form.SimpleForm;
+import org.geysermc.floodgate.api.FloodgateApi;
 import org.geysermc.geyser.api.GeyserApi;
 import org.geysermc.geyser.api.connection.GeyserConnection;
 
@@ -31,11 +33,17 @@ import org.geysermc.geyser.api.connection.GeyserConnection;
  * trade screen. Neither can for Bedrock players: Geyser has no swap-hands click
  * to send, and tells the server which trade is selected only once the player
  * has paid for it, which ClickVillagers' reset entry never lets them do.
+ *
+ * <p>Forms go through Floodgate. It and Geyser each bundle the form classes,
+ * and a plugin gets Floodgate's, which Geyser's own sendForm won't link with.
  */
 public final class OasisTradeReroll extends JavaPlugin implements Listener {
 
     /** How far a player can be from the villager when they press a button. */
     private static final double REACH_BLOCKS = 8;
+
+    /** Whether the interact event being fired is this plugin's own, from {@link #mayInteract}. */
+    private boolean askingOtherPlugins;
 
     @Override
     public void onEnable() {
@@ -46,35 +54,39 @@ public final class OasisTradeReroll extends JavaPlugin implements Listener {
     // ClickVillagers' pickup, gets no form.
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onInteract(PlayerInteractEntityEvent event) {
+        if (askingOtherPlugins) {
+            return;
+        }
         Player player = event.getPlayer();
-        if (!(event.getRightClicked() instanceof Villager villager) || !canReroll(villager)
+        if (player.getGameMode() == GameMode.SPECTATOR
+                || !(event.getRightClicked() instanceof Villager villager) || !canReroll(villager)
                 || usedOnVillagers(player.getInventory().getItem(event.getHand()))) {
             return;
         }
-        GeyserConnection connection = GeyserApi.api().connectionByUuid(player.getUniqueId());
-        if (connection == null) {
+        GeyserConnection bedrock = GeyserApi.api().connectionByUuid(player.getUniqueId());
+        if (bedrock == null) {
             return;
         }
         event.setCancelled(true);
         // A second press can arrive before the form shows.
-        if (event.getHand() == EquipmentSlot.HAND && !connection.hasFormOpen()) {
-            showForm(connection, player, villager);
+        if (event.getHand() == EquipmentSlot.HAND && !bedrock.hasFormOpen()) {
+            showForm(player, villager);
         }
     }
 
-    private void showForm(GeyserConnection connection, Player player, Villager villager) {
-        connection.sendForm(SimpleForm.builder()
+    private void showForm(Player player, Villager villager) {
+        FloodgateApi.getInstance().sendForm(player.getUniqueId(), SimpleForm.builder()
                 .title(plain(villager.name()))
                 .content(villager.getRecipes().stream().map(OasisTradeReroll::describe)
                         .collect(Collectors.joining("\n")))
                 .button("Trade")
                 .button("Reroll trades")
-                // Called on Geyser's thread.
+                // Not called on the server's main thread.
                 .validResultHandler(response -> getServer().getScheduler().runTask(this,
-                        () -> onButton(connection, player, villager, response.clickedButtonId() == 1))));
+                        () -> onButton(player, villager, response.clickedButtonId() == 1))));
     }
 
-    private void onButton(GeyserConnection connection, Player player, Villager villager, boolean reroll) {
+    private void onButton(Player player, Villager villager, boolean reroll) {
         if (!player.isOnline() || player.isDead()) {
             return;
         }
@@ -84,18 +96,43 @@ public final class OasisTradeReroll extends JavaPlugin implements Listener {
             ((Audience) player).sendActionBar(Component.text("That villager isn't available any more. Try it again."));
             return;
         }
+        if (!mayInteract(player, villager)) {
+            return;
+        }
         if (reroll) {
             villager.resetOffers();
-            showForm(connection, player, villager);
+            showForm(player, villager);
         } else {
             player.openInventory(MenuType.MERCHANT.builder().merchant(villager).checkReachable(true).build(player));
         }
     }
 
-    /** Whether the villager has trades to offer now, and no one has traded with it. */
+    /**
+     * Whether the player could still click the villager. A press on the form
+     * isn't a click to other plugins, so this fires one for them to refuse, as
+     * OasisRestrictions does for a player frozen since the form was sent.
+     */
+    private boolean mayInteract(Player player, Villager villager) {
+        if (player.getGameMode() == GameMode.SPECTATOR) {
+            return false;
+        }
+        askingOtherPlugins = true;
+        try {
+            return new PlayerInteractEntityEvent(player, villager, EquipmentSlot.HAND).callEvent();
+        } finally {
+            askingOtherPlugins = false;
+        }
+    }
+
+    /**
+     * Whether the villager has trades to offer now, and no one has traded with
+     * it. One above level 1 with no experience is a datapack's trader, whose
+     * trades were set by hand and can't be made again.
+     */
     private static boolean canReroll(Villager villager) {
         return villager.isValid() && villager.isAdult() && !villager.isSleeping() && !villager.isTrading()
-                && villager.getVillagerExperience() == 0 && villager.getRecipeCount() > 0;
+                && villager.getVillagerExperience() == 0 && villager.getVillagerLevel() == 1
+                && villager.getRecipeCount() > 0;
     }
 
     /** Whether the game uses the item on a villager instead of opening its trades. */

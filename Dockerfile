@@ -47,11 +47,14 @@ RUN mkdir /out && sh /build-pack.sh /src /out/oasis.mcpack
 # path, for archive and scripting support, that aren't here and aren't needed.
 FROM eclipse-temurin:25-jdk-alpine@sha256:c7c3d0bdf7f2bbc5a05a6712ed334d198360105634ea9adf76fca94f381b1e3f AS repo-plugins
 COPY build/artifacts/libraries/ /libraries/
-# Geyser's API, for OasisTechnoblade's Bedrock crown and OasisTradeReroll's
-# form, among others, from the Geyser jar the server runs, so the two always
-# match. Last on the class path, so nothing
+# Geyser's API, for OasisTechnoblade's Bedrock crown, from the Geyser jar the
+# server runs, so the two always match. Last on the class path, so nothing
 # else Geyser bundles stands in for a library in artifacts.lock.
 COPY build/artifacts/plugins/Geyser-Spigot.jar /geyser/
+# Floodgate's API, for OasisTradeReroll's form, from the Floodgate jar the
+# server runs, so the two always match. Last on the class path too, for what it
+# bundles.
+COPY build/artifacts/plugins/floodgate.jar /floodgate/
 # SimpleVoice-Geyser, for the voice page's groups in OasisVoice, from the jar
 # the server runs: OasisVoice uses its internals, which only that build is
 # sure to have. Last on the class path too, for what it bundles.
@@ -72,15 +75,15 @@ RUN set -e; mkdir /out; cd /repo/plugin-src; for plugin in */; do \
       [ -d "$plugin" ] || continue; \
       plugin="${plugin%/}"; \
       mkdir -p "/classes/${plugin}"; \
-      javac --release 25 -Xlint:all,-classfile,-path -Werror -cp '/libraries/*:/geyser/*:/svg/*:/packetevents/*:/viaversion/*:/prism/*' \
+      javac --release 25 -Xlint:all,-classfile,-path -Werror -cp '/libraries/*:/geyser/*:/floodgate/*:/svg/*:/packetevents/*:/viaversion/*:/prism/*' \
         -d "/classes/${plugin}" $(find "${plugin}/src" -name '*.java'); \
       if [ -d "${plugin}/test" ]; then \
         mkdir -p "/test-classes/${plugin}"; \
-        javac --release 25 -Xlint:all,-classfile,-path -Werror -cp "/classes/${plugin}:/libraries/*:/geyser/*:/svg/*:/packetevents/*:/viaversion/*:/prism/*" \
+        javac --release 25 -Xlint:all,-classfile,-path -Werror -cp "/classes/${plugin}:/libraries/*:/geyser/*:/floodgate/*:/svg/*:/packetevents/*:/viaversion/*:/prism/*" \
           -d "/test-classes/${plugin}" $(find "${plugin}/test" -name '*.java'); \
         for test in $(cd "${plugin}/test" && find . -name '*Test.java'); do \
           test="${test#./}"; \
-          (cd /repo && java -cp "/test-classes/${plugin}:/classes/${plugin}:/libraries/*:/geyser/*:/svg/*:/packetevents/*:/viaversion/*:/prism/*" \
+          (cd /repo && java -cp "/test-classes/${plugin}:/classes/${plugin}:/libraries/*:/geyser/*:/floodgate/*:/svg/*:/packetevents/*:/viaversion/*:/prism/*" \
             "$(echo "${test%.java}" | tr / .)"); \
         done; \
       fi; \
@@ -322,8 +325,7 @@ COPY --from=grim /out/ /plugins/
 # its update check. Its join message, which a player gets at every join until
 # they set a voice password, points at the page.
 # TradeCycle's keeps only its swap-hands-key trigger: its sneak-click one is
-# ClickVillagers' pickup. Neither plugin's trade reset works for Bedrock
-# players, who have OasisTradeReroll's.
+# ClickVillagers' pickup.
 # TAB's turns on its spectator fix, so a player in spectator doesn't show as
 # one in non-ops' tab lists, and puts each player's LuckPerms prefix before
 # their name in the tab list and over their head.
