@@ -1,169 +1,144 @@
 package com.oasissmp.tradereroll;
 
-import java.util.stream.Collectors;
-import net.kyori.adventure.audience.Audience;
+import io.papermc.paper.event.player.PlayerTradeEvent;
+import java.util.ArrayList;
+import java.util.List;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
-import org.bukkit.GameMode;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
-import org.bukkit.entity.Entity;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Villager;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerInteractEntityEvent;
-import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryOpenEvent;
+import org.bukkit.event.inventory.TradeSelectEvent;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.MenuType;
+import org.bukkit.inventory.MerchantInventory;
 import org.bukkit.inventory.MerchantRecipe;
-import org.bukkit.inventory.meta.EnchantmentStorageMeta;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.geysermc.cumulus.form.SimpleForm;
-import org.geysermc.floodgate.api.FloodgateApi;
 import org.geysermc.geyser.api.GeyserApi;
-import org.geysermc.geyser.api.connection.GeyserConnection;
 
 /**
- * A Bedrock player who opens a villager whose trades can still change gets a
- * form listing them, with a button to trade and one to reroll. Rerolling shows
- * the form again with the new trades.
+ * Bedrock players get a "Reroll trades" entry at the end of the trades of a
+ * villager whose trades can still change. Buying it takes nothing: the trade
+ * is cancelled, and the screen opens again with new trades.
  *
  * <p>TradeCycle and ClickVillagers reroll for Java players from inside the
  * trade screen. Neither can for Bedrock players: Geyser has no swap-hands click
  * to send, and tells the server which trade is selected only once the player
- * has paid for it, which ClickVillagers' reset entry never lets them do.
- *
- * <p>Forms go through Floodgate. It and Geyser each bundle the form classes,
- * and a plugin gets Floodgate's, which Geyser's own sendForm won't link with.
+ * buys it, which ClickVillagers' reset entry never lets them do. That is why
+ * this entry has a price, and why ClickVillagers' is hidden from them.
  */
 public final class OasisTradeReroll extends JavaPlugin implements Listener {
 
-    /** How far a player can be from the villager when they press a button. */
-    private static final double REACH_BLOCKS = 8;
+    private static final NamespacedKey CLICKVILLAGERS_RESET =
+            new NamespacedKey("clickvillagers", "button_reset_trades");
 
-    /** Whether the interact event being fired is this plugin's own, from {@link #mayInteract}. */
-    private boolean askingOtherPlugins;
+    /**
+     * Geyser carries out a purchase 100 ms after selecting the trade, on
+     * whichever trade screen is open by then, so the new one has to open later.
+     */
+    private static final long REOPEN_DELAY_TICKS = 5;
+
+    private final NamespacedKey rerollKey = new NamespacedKey(this, "reroll");
 
     @Override
     public void onEnable() {
         getServer().getPluginManager().registerEvents(this, this);
     }
 
-    // Last, so a click another plugin has refused or used, such as
-    // ClickVillagers' pickup, gets no form.
+    // After ClickVillagers has added its entry.
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onInteract(PlayerInteractEntityEvent event) {
-        if (askingOtherPlugins) {
+    public void onOpen(InventoryOpenEvent event) {
+        if (villagerOf(event.getInventory()) instanceof Villager villager) {
+            setEntries(villager, GeyserApi.api().isBedrockPlayer(event.getPlayer().getUniqueId()));
+        }
+    }
+
+    @EventHandler
+    public void onClose(InventoryCloseEvent event) {
+        if (villagerOf(event.getInventory()) instanceof Villager villager) {
+            setEntries(villager, false);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onSelect(TradeSelectEvent event) {
+        if (!(event.getMerchant() instanceof Villager villager) || !(event.getWhoClicked() instanceof Player player)) {
             return;
         }
-        Player player = event.getPlayer();
-        if (player.getGameMode() == GameMode.SPECTATOR
-                || !(event.getRightClicked() instanceof Villager villager) || !canReroll(villager)
-                || usedOnVillagers(player.getInventory().getItem(event.getHand()))) {
-            return;
-        }
-        GeyserConnection bedrock = GeyserApi.api().connectionByUuid(player.getUniqueId());
-        if (bedrock == null) {
+        // The index is whatever the client sent.
+        int index = event.getIndex();
+        if (index < 0 || index >= villager.getRecipeCount() || !has(villager.getRecipe(index), rerollKey)) {
             return;
         }
         event.setCancelled(true);
-        // A second press can arrive before the form shows.
-        if (event.getHand() == EquipmentSlot.HAND && !bedrock.hasFormOpen()) {
-            showForm(player, villager);
+        // The entry stays on screen after a trade that settles the others.
+        if (!canReroll(villager)) {
+            return;
+        }
+        player.closeInventory();
+        villager.resetOffers();
+        getServer().getScheduler().runTaskLater(this, () -> open(player, villager), REOPEN_DELAY_TICKS);
+    }
+
+    /** Refuses the entry to a player who gets to its result without selecting it, by putting its price in the slot. */
+    @EventHandler(ignoreCancelled = true)
+    public void onTrade(PlayerTradeEvent event) {
+        if (has(event.getTrade(), rerollKey)) {
+            event.setCancelled(true);
         }
     }
 
-    private void showForm(Player player, Villager villager) {
-        FloodgateApi.getInstance().sendForm(player.getUniqueId(), SimpleForm.builder()
-                .title(plain(villager.name()))
-                .content(villager.getRecipes().stream().map(OasisTradeReroll::describe)
-                        .collect(Collectors.joining("\n")))
-                .button("Trade")
-                .button("Reroll trades")
-                // Not called on the server's main thread.
-                .validResultHandler(response -> getServer().getScheduler().runTask(this,
-                        () -> onButton(player, villager, response.clickedButtonId() == 1))));
-    }
-
-    private void onButton(Player player, Villager villager, boolean reroll) {
-        if (!player.isOnline() || player.isDead()) {
-            return;
-        }
-        // Since the form was sent, the villager may have died, walked off, or
-        // started or finished a trade with someone else.
-        if (!canReroll(villager) || !inReach(player, villager)) {
-            ((Audience) player).sendActionBar(Component.text("That villager isn't available any more. Try it again."));
-            return;
-        }
-        if (!mayInteract(player, villager)) {
-            return;
-        }
-        if (reroll) {
-            villager.resetOffers();
-            showForm(player, villager);
-        } else {
+    private static void open(Player player, Villager villager) {
+        if (player.isOnline() && !player.isDead() && villager.isValid() && !villager.isTrading()
+                && !villager.isSleeping()) {
             player.openInventory(MenuType.MERCHANT.builder().merchant(villager).checkReachable(true).build(player));
         }
     }
 
-    /**
-     * Whether the player could still click the villager. A press on the form
-     * isn't a click to other plugins, so this fires one for them to refuse, as
-     * OasisRestrictions does for a player frozen since the form was sent.
-     */
-    private boolean mayInteract(Player player, Villager villager) {
-        if (player.getGameMode() == GameMode.SPECTATOR) {
-            return false;
+    private void setEntries(Villager villager, boolean forBedrock) {
+        List<MerchantRecipe> trades = new ArrayList<>(villager.getRecipes());
+        trades.removeIf(trade -> has(trade, rerollKey) || (forBedrock && has(trade, CLICKVILLAGERS_RESET)));
+        if (forBedrock && canReroll(villager)) {
+            trades.add(rerollEntry());
         }
-        askingOtherPlugins = true;
-        try {
-            return new PlayerInteractEntityEvent(player, villager, EquipmentSlot.HAND).callEvent();
-        } finally {
-            askingOtherPlugins = false;
-        }
+        villager.setRecipes(trades);
+    }
+
+    private MerchantRecipe rerollEntry() {
+        ItemStack button = ItemStack.of(Material.CLOCK);
+        button.editMeta(meta -> {
+            meta.displayName(Component.text("Reroll trades").decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(Component.text("Your stick isn't used up").decoration(TextDecoration.ITALIC, false)));
+            meta.getPersistentDataContainer().set(rerollKey, PersistentDataType.BOOLEAN, true);
+        });
+        MerchantRecipe entry = new MerchantRecipe(button, 1);
+        entry.addIngredient(ItemStack.of(Material.STICK));
+        return entry;
     }
 
     /**
-     * Whether the villager has trades to offer now, and no one has traded with
-     * it. One above level 1 with no experience is a datapack's trader, whose
-     * trades were set by hand and can't be made again.
+     * Whether no one has traded with the villager. One above level 1 with no
+     * experience is a datapack's trader, whose trades were set by hand and
+     * can't be made again.
      */
     private static boolean canReroll(Villager villager) {
-        return villager.isValid() && villager.isAdult() && !villager.isSleeping() && !villager.isTrading()
-                && villager.getVillagerExperience() == 0 && villager.getVillagerLevel() == 1
-                && villager.getRecipeCount() > 0;
+        return villager.getVillagerExperience() == 0 && villager.getVillagerLevel() == 1;
     }
 
-    /** Whether the game uses the item on a villager instead of opening its trades. */
-    private static boolean usedOnVillagers(ItemStack item) {
-        return item.getType() == Material.NAME_TAG || item.getType() == Material.VILLAGER_SPAWN_EGG;
+    private static Villager villagerOf(Inventory inventory) {
+        return inventory instanceof MerchantInventory trades && trades.getMerchant() instanceof Villager villager
+                ? villager : null;
     }
 
-    private static boolean inReach(Player player, Entity entity) {
-        return player.getWorld().equals(entity.getWorld())
-                && player.getLocation().distanceSquared(entity.getLocation()) <= REACH_BLOCKS * REACH_BLOCKS;
-    }
-
-    /** Such as "12 Emerald + 1 Book = 1 Enchanted Book (Mending)", before any discount. */
-    private static String describe(MerchantRecipe trade) {
-        return trade.getIngredients().stream().filter(item -> !item.isEmpty()).map(OasisTradeReroll::describe)
-                .collect(Collectors.joining(" + ")) + " = " + describe(trade.getResult());
-    }
-
-    private static String describe(ItemStack item) {
-        String name = item.getAmount() + " " + plain(item.effectiveName());
-        var enchantments = item.getItemMeta() instanceof EnchantmentStorageMeta book
-                ? book.getStoredEnchants() : item.getEnchantments();
-        if (enchantments.isEmpty()) {
-            return name;
-        }
-        return name + enchantments.entrySet().stream()
-                .map(enchantment -> plain(enchantment.getKey().displayName(enchantment.getValue())))
-                .collect(Collectors.joining(", ", " (", ")"));
-    }
-
-    private static String plain(Component text) {
-        return PlainTextComponentSerializer.plainText().serialize(text);
+    private static boolean has(MerchantRecipe trade, NamespacedKey key) {
+        return trade.getResult().getPersistentDataContainer().has(key);
     }
 }
