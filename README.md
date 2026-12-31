@@ -115,7 +115,8 @@ it yourself. A mismatch fails the build.
 
 OasisTechnoblade compiles against the Geyser jar in `artifacts.lock`, for the entity property that puts Technoblade's
 crown on its head for Bedrock players, and the smoke test checks Geyser took the property. A Geyser bump that changes
-that API fails the build or the smoke test.
+that API fails the build or the smoke test. OasisTradeReroll compiles against the same jar, for the form it shows
+Bedrock players.
 
 OasisGameModeSwitcher compiles against the PacketEvents jar in `artifacts.lock` too, so a PacketEvents bump that
 changes its API fails the build. PacketEvents reads and writes packets for one set of Minecraft versions, so changing the

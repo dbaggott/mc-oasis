@@ -47,8 +47,9 @@ RUN mkdir /out && sh /build-pack.sh /src /out/oasis.mcpack
 # path, for archive and scripting support, that aren't here and aren't needed.
 FROM eclipse-temurin:25-jdk-alpine@sha256:c7c3d0bdf7f2bbc5a05a6712ed334d198360105634ea9adf76fca94f381b1e3f AS repo-plugins
 COPY build/artifacts/libraries/ /libraries/
-# Geyser's API, for OasisTechnoblade's Bedrock crown, from the Geyser jar the
-# server runs, so the two always match. Last on the class path, so nothing
+# Geyser's API, for OasisTechnoblade's Bedrock crown and OasisTradeReroll's
+# form, among others, from the Geyser jar the server runs, so the two always
+# match. Last on the class path, so nothing
 # else Geyser bundles stands in for a library in artifacts.lock.
 COPY build/artifacts/plugins/Geyser-Spigot.jar /geyser/
 # SimpleVoice-Geyser, for the voice page's groups in OasisVoice, from the jar
@@ -321,7 +322,8 @@ COPY --from=grim /out/ /plugins/
 # its update check. Its join message, which a player gets at every join until
 # they set a voice password, points at the page.
 # TradeCycle's keeps only its swap-hands-key trigger: its sneak-click one is
-# ClickVillagers' pickup.
+# ClickVillagers' pickup. Neither plugin's trade reset works for Bedrock
+# players, who have OasisTradeReroll's.
 # TAB's turns on its spectator fix, so a player in spectator doesn't show as
 # one in non-ops' tab lists, and puts each player's LuckPerms prefix before
 # their name in the tab list and over their head.
