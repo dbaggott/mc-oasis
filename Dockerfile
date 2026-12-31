@@ -123,7 +123,7 @@ RUN mkdir /out && python /patch-worldguard.py /WorldGuard.jar /out/WorldGuard.ja
 
 # GrimAC, once it is known to read what Geyser sends: the build fails here when
 # the pinned Geyser joins as a newer Minecraft version than the pinned GrimAC
-# knows, which would have GrimAC kick every Bedrock player.
+# knows, which can have GrimAC kick every Bedrock player.
 FROM eclipse-temurin:25-jdk-alpine@sha256:c7c3d0bdf7f2bbc5a05a6712ed334d198360105634ea9adf76fca94f381b1e3f AS grim
 COPY build/artifacts/plugins/Geyser-Spigot.jar build/artifacts/plugins/GrimAC.jar scripts/CheckGrimKnowsGeyser.java /check/
 RUN java /check/CheckGrimKnowsGeyser.java /check/Geyser-Spigot.jar /check/GrimAC.jar \

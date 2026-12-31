@@ -31,6 +31,12 @@ public class CheckGrimKnowsGeyser {
     // GrimAC's build relocates packetevents, to a package that varies by release.
     private static final String CLIENT_VERSION = "/packetevents/protocol/player/ClientVersion.class";
 
+    /**
+     * A protocol GrimAC doesn't know but reads right, found by hand to have the
+     * same packet numbers as the newest it does; 0 when there is none.
+     */
+    private static final int SAME_PACKETS_PROTOCOL = 0;
+
     public static void main(String[] args) throws Exception {
         File geyserJar = new File(args[0]);
         File grimJar = new File(args[1]);
@@ -50,13 +56,13 @@ public class CheckGrimKnowsGeyser {
             grim = (int) clientVersion.getMethod("getProtocolVersion").invoke(latest);
         }
 
-        if (geyser > grim) {
+        if (geyser > grim && geyser != SAME_PACKETS_PROTOCOL) {
             System.err.printf("error: Geyser joins as Minecraft %s (protocol %d), and GrimAC knows none past protocol"
-                    + " %d, so it would kick Bedrock players: bump GrimAC to a build that knows %s, or keep the"
-                    + " older Geyser%n", minecraft, geyser, grim, minecraft);
+                    + " %d, so it can kick every Bedrock player: bump GrimAC to a build that knows %s, or see the"
+                    + " README's \"Changing a plugin, datapack or the Paper build\"%n", minecraft, geyser, grim, minecraft);
             System.exit(1);
         }
-        System.out.printf("GrimAC knows Minecraft %s (protocol %d), which Geyser joins as%n", minecraft, geyser);
+        System.out.printf("GrimAC can read Minecraft %s (protocol %d), which Geyser joins as%n", minecraft, geyser);
     }
 
     /** The constant <code>codec</code> passes in its one call to <code>method</code>. */

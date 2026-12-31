@@ -139,9 +139,11 @@ couldn't be fetched or Geyser no longer lists its codecs where `scripts/bump-bed
 newest builds of all three regardless of age, run the workflow from the Actions tab with `skip_wait` checked.
 
 A Geyser build that joins as a newer Minecraft version than the pinned GrimAC knows fails the Docker build at
-`scripts/CheckGrimKnowsGeyser.java`, since GrimAC would kick every Bedrock player. That holds the bump PR back, a
+`scripts/CheckGrimKnowsGeyser.java`, since GrimAC can then kick every Bedrock player. That holds the bump PR back, a
 lockout's included. Bump GrimAC on `main` to a release that knows the version, and the next hourly run proposes the
-Geyser build again on top of it.
+Geyser build again on top of it. With no such release yet, compare the new version's packet numbers with those of the
+newest version GrimAC knows. If they are the same, as they can be for a hotfix, set `SAME_PACKETS_PROTOCOL` in that
+file to the new version's protocol number on `main` instead.
 
 A WorldGuard build fails the Docker build at `scripts/patch-worldguard.py`, which is pinned to the one class it
 rewrites. Check the new class still compiles the delay as the one long 500, then pin the class's new sha256 there.
