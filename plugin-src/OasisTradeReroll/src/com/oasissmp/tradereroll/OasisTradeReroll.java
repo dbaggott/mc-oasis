@@ -14,6 +14,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.inventory.TradeSelectEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
@@ -97,7 +98,10 @@ public final class OasisTradeReroll extends JavaPlugin implements Listener {
     }
 
     private static void open(Player player, Villager villager) {
-        if (player.isOnline() && !player.isDead() && villager.isValid() && !villager.isTrading()
+        InventoryType screen = player.getOpenInventory().getType();
+        // What a player with no screen open is viewing, by game mode.
+        boolean noScreen = screen == InventoryType.CRAFTING || screen == InventoryType.CREATIVE;
+        if (player.isOnline() && !player.isDead() && noScreen && villager.isValid() && !villager.isTrading()
                 && !villager.isSleeping()) {
             player.openInventory(MenuType.MERCHANT.builder().merchant(villager).checkReachable(true).build(player));
         }
