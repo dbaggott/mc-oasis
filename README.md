@@ -54,6 +54,7 @@ scripts/
   smoke-test.sh          starts a built image on a throwaway world; checks every plugin and datapack loads and every config setting applies
   hocon-settings-match.py  run by the smoke test: checks each setting in plugins/prism/prism.conf holds in the file Prism runs with
   check-libertybans-libraries.py  run by the Docker build: checks artifacts.lock has exactly the files LibertyBans' loader needs
+  CheckGrimKnowsGeyser.java  run by the Docker build: checks the pinned GrimAC knows the Minecraft version the pinned Geyser joins as
   bump-bedrock.sh        moves the Geyser, Floodgate and MCXboxBroadcast lines in artifacts.lock to their newest builds at least 48 hours old, or sooner on a Bedrock lockout
   cached-fetch.sh        downloads a file pinned by sha256 into a cache shared by the scripts, and verifies it
   build-pack.sh          zips a resource pack so the same files always give the same bytes
@@ -136,6 +137,13 @@ the deploy command, since merging doesn't deploy. Until it merges, a run that fi
 where GeyserMC's API doesn't answer, leaves it alone. If the run fails with "lockout detection couldn't run", a jar
 couldn't be fetched or Geyser no longer lists its codecs where `scripts/bump-bedrock.sh` reads them. To take the
 newest builds of all three regardless of age, run the workflow from the Actions tab with `skip_wait` checked.
+
+A Geyser build that joins as a newer Minecraft version than the pinned GrimAC knows fails the Docker build at
+`scripts/CheckGrimKnowsGeyser.java`, since GrimAC can then kick every Bedrock player. That holds the bump PR back, a
+lockout's included. Bump GrimAC on `main` to a release that knows the version, and the next hourly run proposes the
+Geyser build again on top of it. With no such release yet, compare the new version's packet numbers with those of the
+newest version GrimAC knows. If they are the same, as they can be for a hotfix, set `SAME_PACKETS_PROTOCOL` in that
+file to the new version's protocol number on `main` instead.
 
 A WorldGuard build fails the Docker build at `scripts/patch-worldguard.py`, which is pinned to the one class it
 rewrites. Check the new class still compiles the delay as the one long 500, then pin the class's new sha256 there.
