@@ -4,12 +4,14 @@ set -euo pipefail
 # usage: cached-fetch.sh <url> <sha256>
 #
 # Print the path of a local copy of <url> that has <sha256>, downloading it into
-# the cache first unless the cache already holds that file. Exits non-zero on a
-# failed download or a sha256 mismatch, leaving nothing unverified in the cache.
+# the cache first unless the cache already holds it from that URL. Exits non-zero
+# on a failed download or a sha256 mismatch, adding nothing to the cache.
 #
 # The cache is a directory of files named by their sha256, so any script that
 # pins files by sha256 shares it: $ARTIFACT_CACHE_DIR, or
-# ~/.cache/files-by-sha256.
+# ~/.cache/files-by-sha256. The URL each came from is beside it in <sha256>.url:
+# a pin whose URL changed is downloaded again, so a version bump that kept the
+# old sha256 fails here instead of getting the old file.
 #
 # Runs anywhere bash, curl and sha256sum (or macOS shasum) exist.
 
@@ -23,6 +25,7 @@ sha256="$2"
 cache_dir="${ARTIFACT_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/files-by-sha256}"
 mkdir -p "$cache_dir"
 cached="${cache_dir}/${sha256}"
+cached_url="${cached}.url"
 
 sha256_of() {
   if command -v sha256sum >/dev/null; then
@@ -32,13 +35,13 @@ sha256_of() {
   fi
 }
 
-if [[ -f "$cached" ]] && [[ "$(sha256_of "$cached")" == "$sha256" ]]; then
+if [[ -f "$cached" && -f "$cached_url" && "$(<"$cached_url")" == "$url" ]] \
+  && [[ "$(sha256_of "$cached")" == "$sha256" ]]; then
   echo "cached   ${url}" >&2
   echo "$cached"
   exit 0
 fi
 
-rm -f "$cached"
 echo "fetching ${url}" >&2
 
 tmp_download="$(mktemp "${cache_dir}/.tmp.${sha256}.XXXXXX")"
@@ -56,4 +59,5 @@ if [[ "$actual" != "$sha256" ]]; then
 fi
 
 mv -f "$tmp_download" "$cached"
+printf '%s\n' "$url" >"$cached_url"
 echo "$cached"

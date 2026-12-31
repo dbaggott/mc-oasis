@@ -8,6 +8,7 @@ set -euo pipefail
 #   build/artifacts/server.jar          the one server jar, whatever its name
 #   build/artifacts/plugins/<name>.jar
 #   build/artifacts/plugins/Geyser-Spigot/extensions/<name>.jar
+#   build/artifacts/plugins/LibertyBans/internal/libraries/<name>.jar
 #   build/artifacts/datapacks/<name>.zip
 #   build/artifacts/libraries/<name>.jar
 #   build/artifacts/voice-page/<name>
@@ -27,6 +28,7 @@ destination() {
     server) echo "server.jar" ;;
     plugin) echo "plugins/${name}.jar" ;;
     extension) echo "plugins/Geyser-Spigot/extensions/${name}.jar" ;;
+    libertybans-library) echo "plugins/LibertyBans/internal/libraries/${name}.jar" ;;
     datapack) echo "datapacks/${name}.zip" ;;
     library) echo "libraries/${name}.jar" ;;
     voice-page) echo "voice-page/${name}" ;;
@@ -49,7 +51,8 @@ rm -rf "$out"
 mkdir -p "${repo_root}/build"
 staging="$(mktemp -d "${repo_root}/build/.artifacts.XXXXXX")"
 trap 'rm -rf "$staging"' EXIT
-mkdir -p "${staging}/plugins/Geyser-Spigot/extensions" "${staging}/datapacks" "${staging}/libraries" "${staging}/voice-page"
+mkdir -p "${staging}/plugins/Geyser-Spigot/extensions" "${staging}/plugins/LibertyBans/internal/libraries" \
+  "${staging}/datapacks" "${staging}/libraries" "${staging}/voice-page"
 
 servers=0
 line_no=0
