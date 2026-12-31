@@ -53,6 +53,7 @@ scripts/
   run-local.sh           builds the image and runs it as a test server on the local network: no allowlist, the given ops and LuckPerms groups
   smoke-test.sh          starts a built image on a throwaway world; checks every plugin and datapack loads and every config setting applies
   hocon-settings-match.py  run by the smoke test: checks each setting in plugins/prism/prism.conf holds in the file Prism runs with
+  check-libertybans-libraries.py  run by the Docker build: checks artifacts.lock has exactly the files LibertyBans' loader needs
   bump-bedrock.sh        moves the Geyser, Floodgate and MCXboxBroadcast lines in artifacts.lock to their newest builds at least 48 hours old, or sooner on a Bedrock lockout
   cached-fetch.sh        downloads a file pinned by sha256 into a cache shared by the scripts, and verifies it
   build-pack.sh          zips a resource pack so the same files always give the same bytes
@@ -148,6 +149,14 @@ A Dungeons and Taverns or enchant disabler bump can fail the Docker build at `sc
 If it says the disabler's tags lack no vanilla enchantment, the disabler has caught up: drop the pack, the script and
 its `COPY` and `RUN` lines. If it names a tag reference the disabler's copy lacks, check whether that tag holds DnT's
 own enchantments, and have the script restore the reference or leave it out.
+
+A LibertyBans bump also moves the three `libertybans-library` lines, the files its loader would otherwise download when
+the server starts, and `libertybans-api` and `omnibus`. `dependencies/self-implementation`, `dependencies/caffeine` and
+`dependencies/jakarta` inside the new `LibertyBans.jar` give each file's group, artifact, version and SHA-512, and the
+Docker build fails if the lines don't match them. Only LibertyBans' own hosts serve `bans-download`, `bans-api` and
+`omnibus`, so first upload them, unmodified, to a new release of this repo named `libertybans-<version>`, with each
+one's license and source in its notes as in
+[libertybans-1.1.4](https://github.com/dbaggott/mc-oasis/releases/tag/libertybans-1.1.4), and point their lines there.
 
 OasisPackets reaches the packet counter in Paper's `Connection` by reflection. A Paper build that moves or renames it
 fails the smoke test, since the plugin won't enable. It compiles against the ViaVersion jar in `artifacts.lock`, to lift

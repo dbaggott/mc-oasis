@@ -3,11 +3,11 @@
 # scripts/fetch-artifacts.sh, which puts the verified jars in build/artifacts/.
 #
 # Everything the server runs is baked in. The base image's own downloads are
-# switched off below, so a container start fetches no code. There are two
-# exceptions, each checked against hashes inside a jar artifacts.lock pins.
-# Paperclip, inside the Paper jar, fetches the vanilla server and its libraries
-# from Mojang on first start. LibertyBans' jar is only a loader: it fetches the
-# plugin itself and its libraries from Maven repositories.
+# switched off below, so a container start fetches no code. The exceptions
+# are each checked against hashes inside a jar artifacts.lock pins. Paperclip,
+# inside the Paper jar, fetches the vanilla server and its libraries from Mojang
+# on first start. LuckPerms and Prism fetch libraries from Maven repositories
+# into their own libs/ folders under /data/plugins/.
 #
 # No player lists here: this repo is public, so WHITELIST and OPS are supplied
 # by the host when the container starts.
@@ -102,9 +102,13 @@ RUN javac --release 25 -Xlint:all -Werror -d /classes $(find /agent/src -name '*
 
 # LibertyBans' LuckPerms exemption add-on, taken from inside the pinned
 # LibertyBans jar so it is always the version of the plugin it runs in, under
-# the name LibertyBans' own `addon install` gives it.
-FROM python:3.14-alpine@sha256:a18b20ad69e74df6cf6d2e1b1a260d7a1ecf5380fd83b310f83ba88c461cf894 AS libertybans-addons
+# the name LibertyBans' own `addon install` gives it. The build fails here unless
+# artifacts.lock has exactly the files that jar would otherwise download.
+FROM python:3.14-alpine@sha256:a18b20ad69e74df6cf6d2e1b1a260d7a1ecf5380fd83b310f83ba88c461cf894 AS libertybans
 COPY build/artifacts/plugins/LibertyBans.jar /LibertyBans.jar
+COPY build/artifacts/plugins/LibertyBans/internal/libraries/ /libraries/
+COPY scripts/check-libertybans-libraries.py /check-libertybans-libraries.py
+RUN python /check-libertybans-libraries.py /LibertyBans.jar /libraries
 RUN mkdir -p /out/LibertyBans/addons \
     && unzip -p /LibertyBans.jar dependencies/addon-jars/addon-exemption-luckperms.jar \
       > /out/LibertyBans/addons/addon-exemption-luckperms.jar \
@@ -288,7 +292,7 @@ ENV PRE_START_SCRIPT=/opt/seed-ores.sh
 COPY build/artifacts/plugins/ /plugins/
 # The repo's own plugins, built in the repo-plugins stage.
 COPY --from=repo-plugins /out/ /plugins/
-COPY --from=libertybans-addons /out/ /plugins/
+COPY --from=libertybans /out/ /plugins/
 COPY --from=bedrock-pack /out/ /plugins/Geyser-Spigot/packs/
 COPY --from=worldguard /out/ /plugins/
 COPY --from=simplevoice-geyser /out/ /plugins/

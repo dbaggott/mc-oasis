@@ -6,14 +6,17 @@
 # One artifact per line, whitespace-separated:
 #   <kind> <name> <version> <sha256> <url>
 #
-# kind      server (the one Paper jar) | plugin | extension | datapack | library
-#           | voice-page
+# kind      server (the one Paper jar) | plugin | extension | libertybans-library
+#           | datapack | library | voice-page
 # name      for a plugin, the name it declares and the server reports. The
 #           smoke test requires a plugin by this name to enable, and its config
 #           folder under plugins/ is this name too.
 #           For an extension, a Geyser extension, the `id` in its
 #           extension.yml, which names its data folder under
 #           plugins/Geyser-Spigot/extensions/ too.
+#           For a libertybans-library, a file LibertyBans' loader would
+#           otherwise download when the server starts, the name the loader
+#           looks for: <group>.<artifact>_<version>.
 #           For a datapack, the file name in the world's datapacks folder. A new
 #           world enables them in name order, and a later pack overrides an
 #           earlier one wherever both define the same file, so the numeric
@@ -63,6 +66,12 @@ plugin  packetevents   2.15.1           7574f06ce5bbe2fc6c342c220465eeba4bae95b1
 plugin  prism          4.5              d0d205ba092e7af10fbf3957dd7df71c28e496d2fe75082da7e4197045f2aa43  https://cdn.modrinth.com/data/oLV8Vvxy/versions/K6DsX6Ko/prism-paper-v4.5.jar
 plugin  NBTAPI         2.16.2           5808e514107bc6c0b62a71f1bfa0a605e5467c7983c70bae2f41ff31b17e4ef4  https://cdn.modrinth.com/data/nfGCP9fk/versions/YbFHnngu/item-nbt-api-plugin-2.16.2.jar
 
+# What LibertyBans' loader needs at start. The files only LibertyBans' own hosts
+# serve, here and under `library`, come from a release of this repo.
+libertybans-library  space.arim.libertybans.bans-download_1.1.4      1.1.4  db9bcb3767439fff989045606e787e7bec446f0d703097c02991269d55e5c846  https://github.com/dbaggott/mc-oasis/releases/download/libertybans-1.1.4/bans-download-1.1.4.jar
+libertybans-library  com.github.ben-manes.caffeine.caffeine_3.2.4  3.2.4  9d9d2cfd681fd9272ded3d27c9930db12f89f732345975aa113ebc223bbf1224  https://repo1.maven.org/maven2/com/github/ben-manes/caffeine/caffeine/3.2.4/caffeine-3.2.4.jar
+libertybans-library  jakarta.inject.jakarta.inject-api_2.0.0       2.0.0  842ccf3b892aca3fbd384c99d1516a8b7c448c55cee560ab2724488016198706  https://repo1.maven.org/maven2/jakarta/inject/jakarta.inject-api/2.0.0/jakarta.inject-api-2.0.0.jar
+
 datapack  10-tectonic                       3.0.29-datapack   de17001f3aa97568b5868ce009c46a916f3c6b88de5b188ec9731b0f0994df92  https://cdn.modrinth.com/data/lWDHr9jE/versions/pxgiJaJp/tectonic-datapack-3.0.29.zip
 datapack  20-dungeons-and-taverns           6.2.0             8c57492b7c2eb1cc28a89680798a7aa7b966352917ac3dac04e23e97c767da8a  https://cdn.modrinth.com/data/tpehi7ww/versions/oEMI4EMf/Dungeons%20and%20Taverns%20v6.2.0.zip
 datapack  25-tidal-towns                     2.0               8d2e634f361104561941f1f48bbaf68cc7333d1bfc54d42dfc27483c49c3847e  https://cdn.modrinth.com/data/EEIwvQVo/versions/zUTMZpiw/tidal_towns_2.0_1.20-26.3.zip
@@ -93,8 +102,8 @@ library  gson                             2.14.0                 2cbd119bf1961c2
 library  jetbrains-annotations            26.1.0                 ebc7aec252ed0c7d2d04c039d7f00e69f7b86b1f493c741d67b3ef31b986b054  https://repo1.maven.org/maven2/org/jetbrains/annotations/26.1.0/annotations-26.1.0.jar
 library  luckperms-api                    5.5                    cd910f936adc4dee7705fb51cc29401fde4f29aba6ee73a6475a3a0515f6294f  https://repo1.maven.org/maven2/net/luckperms/api/5.5/api-5.5.jar
 library  voicechat-api                    2.6.25                 d827114efa4913c2727e8ec92ef4b1473a93a47452f5b05a72e6a3cbacda22ed  https://maven.maxhenkel.de/repository/public/de/maxhenkel/voicechat/voicechat-api/2.6.25/voicechat-api-2.6.25.jar
-library  libertybans-api                  1.1.4                  7d026646e5f14123f225d13d96a9c416cbf7952da301a58cc9328578c578eb5f  https://mvn-repo.arim.space/affero-gpl3/space/arim/libertybans/bans-api/1.1.4/bans-api-1.1.4.jar
-library  omnibus                          1.1.0-RC2              9cf3905dd5ff84682b1d82d6facc84b7d6faa5b77075261bbc808cdc92c57f3d  https://mvn-repo.arim.space/lesser-gpl3/space/arim/omnibus/omnibus/1.1.0-RC2/omnibus-1.1.0-RC2.jar
+library  libertybans-api                  1.1.4                  7d026646e5f14123f225d13d96a9c416cbf7952da301a58cc9328578c578eb5f  https://github.com/dbaggott/mc-oasis/releases/download/libertybans-1.1.4/bans-api-1.1.4.jar
+library  omnibus                          1.1.0-RC2              9cf3905dd5ff84682b1d82d6facc84b7d6faa5b77075261bbc808cdc92c57f3d  https://github.com/dbaggott/mc-oasis/releases/download/libertybans-1.1.4/omnibus-1.1.0-RC2.jar
 library  worldguard-core                  7.0.22                 17dfd0ab5e006da5c1114d8a14ed105d9c03216957dfdbba4e96dc2066c5cd9c  https://maven.enginehub.org/repo/com/sk89q/worldguard/worldguard-core/7.0.22/worldguard-core-7.0.22.jar
 library  worldedit-core                   7.4.6                  fa796d6b903f79aaa4348d510729e0526182e7c9df752865da1b690710c8d1fb  https://maven.enginehub.org/repo/com/sk89q/worldedit/worldedit-core/7.4.6/worldedit-core-7.4.6.jar
 library  worldedit-bukkit                 7.4.6                  d1731b62471819df95a7305b54b4435bf5dae978d073362ff737cb64c7988f89  https://maven.enginehub.org/repo/com/sk89q/worldedit/worldedit-bukkit/7.4.6/worldedit-bukkit-7.4.6.jar
