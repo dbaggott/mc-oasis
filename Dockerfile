@@ -121,6 +121,14 @@ COPY build/artifacts/plugins/WorldGuard.jar /WorldGuard.jar
 COPY scripts/patch-worldguard.py /patch-worldguard.py
 RUN mkdir /out && python /patch-worldguard.py /WorldGuard.jar /out/WorldGuard.jar
 
+# GrimAC, once it is known to read what Geyser sends: the build fails here when
+# the pinned Geyser joins as a newer Minecraft version than the pinned GrimAC
+# knows, which would have GrimAC kick every Bedrock player.
+FROM eclipse-temurin:25-jdk-alpine@sha256:c7c3d0bdf7f2bbc5a05a6712ed334d198360105634ea9adf76fca94f381b1e3f AS grim
+COPY build/artifacts/plugins/Geyser-Spigot.jar build/artifacts/plugins/GrimAC.jar scripts/CheckGrimKnowsGeyser.java /check/
+RUN java /check/CheckGrimKnowsGeyser.java /check/Geyser-Spigot.jar /check/GrimAC.jar \
+    && mkdir /out && cp /check/GrimAC.jar /out/
+
 # SimpleVoice-Geyser with /svg pswd's warning and confirm check only for a
 # typed password, rather than also after the Bedrock password form, and its
 # usage line naming the confirm and that a password can't have spaces:
@@ -296,6 +304,7 @@ COPY --from=libertybans /out/ /plugins/
 COPY --from=bedrock-pack /out/ /plugins/Geyser-Spigot/packs/
 COPY --from=worldguard /out/ /plugins/
 COPY --from=simplevoice-geyser /out/ /plugins/
+COPY --from=grim /out/ /plugins/
 # Plugin configs the repo owns, one folder per plugin by its declared name.
 # LuckPerms' groups and tracks are files here; which group each player is in
 # stays in its database on the world volume.
