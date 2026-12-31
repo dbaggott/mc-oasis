@@ -370,6 +370,14 @@ if ! grep --quiet --fixed-strings 'ExemptionLuckPermsAddon] LuckPerms detected a
   exit 1
 fi
 echo "LibertyBans exempts staff by LuckPerms group weight"
+# LibertyBans' loader downloads a file it doesn't find by name, so its folder
+# still being the image's means it downloaded nothing.
+if ! docker exec --user 1000 "$name" \
+  diff --recursive {,/data}/plugins/LibertyBans/internal/libraries >&2; then
+  echo "error: LibertyBans' libraries on the server aren't the ones in the image" >&2
+  exit 1
+fi
+echo "LibertyBans started from the image's files"
 
 # The repo's Graves settings, each read back from the files Graves is running
 # with. Graves never rewrites them, but on a config-version older than its
