@@ -128,10 +128,12 @@ jobs:
             echo "keeping the open lockout PR #${pr}"
             exit 0
           fi
-          # An open PR whose branch already holds this exact lock proposes it;
+          # An open PR whose branch already holds this exact tree proposes it;
           # re-queueing auto-merge covers a run that died before queueing it.
-          if [[ -n "${pr:-}" ]] && git fetch --quiet origin "$BRANCH" && git diff --quiet FETCH_HEAD -- artifacts.lock; then
-            echo "$BRANCH already proposes this artifacts.lock"
+          # The whole tree, so that a fix on main to whatever failed the PR's CI
+          # reaches it.
+          if [[ -n "${pr:-}" ]] && git fetch --quiet origin "$BRANCH" && git diff --quiet FETCH_HEAD; then
+            echo "$BRANCH already proposes this artifacts.lock on the current $BASE"
             gh pr merge "$pr" --auto --squash
             exit 0
           fi
