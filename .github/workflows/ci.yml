@@ -30,6 +30,11 @@ on:
 permissions:
   contents: read
 
+# Where scripts/cached-fetch.sh keeps the files artifacts.lock pins, cached
+# across runs so that one of their hosts being down rarely blocks a build.
+env:
+  ARTIFACT_CACHE_DIR: /tmp/files-by-sha256
+
 # A new push to a PR supersedes the run in flight for it. Every other run gets a
 # group of its own commit, since each publishes a distinct build.
 concurrency:
@@ -50,8 +55,26 @@ jobs:
           command -v shellcheck >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q shellcheck; }
           shellcheck scripts/*.sh
 
+      # Falls back to the newest older cache, so a bump downloads only what
+      # changed.
+      - name: Cache the pinned files
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.ARTIFACT_CACHE_DIR }}
+          key: artifacts-${{ hashFiles('artifacts.lock') }}
+          restore-keys: artifacts-
+
       - name: Fetch and verify artifacts
         run: scripts/fetch-artifacts.sh
+
+      # What an older cache held and artifacts.lock no longer names, so the
+      # cache saved at the end of this job doesn't grow with every bump.
+      - name: Drop files no longer pinned
+        run: |
+          set -euo pipefail
+          for file in "$ARTIFACT_CACHE_DIR"/*; do
+            if ! grep --quiet --fixed-strings " $(basename "$file") " artifacts.lock; then rm -v "$file"; fi
+          done
 
       # The site job builds the same pack from the same tree, and the site
       # serves it at the URL this image names; `tested` checks the two jobs'
@@ -126,6 +149,15 @@ jobs:
 
       - name: Check the build
         run: npm test --prefix web
+
+      # Restored only: a saved key can't be overwritten, and this job fetches
+      # just one of the files the server job saves under it.
+      - name: Restore the pinned files
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.ARTIFACT_CACHE_DIR }}
+          key: artifacts-${{ hashFiles('artifacts.lock') }}
+          restore-keys: artifacts-
 
       # Served at https://www.oasis-smp.com/assets/oasis-pack-<sha1>.zip, the URL
       # the server image built in the same run names (`tested` checks the two
