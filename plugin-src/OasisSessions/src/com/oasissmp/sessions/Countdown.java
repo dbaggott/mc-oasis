@@ -31,6 +31,9 @@ final class Countdown {
     /** One or more sessions counted down as one, ending when the last ends. */
     record Block(Instant start, Instant end) { }
 
+    /** A mark of a block's countdown, {@code minutes} before the block's end. */
+    record Mark(Block block, int minutes) { }
+
     private record Sent(Instant end, int minutes) { }
 
     private final Set<Sent> sent = new HashSet<>();
@@ -62,16 +65,16 @@ final class Countdown {
     }
 
     /** The marks due at {@code now}, in order, each of which is then counted as sent. */
-    List<Integer> due(Instant now, List<Session> sessions) {
+    List<Mark> due(Instant now, List<Session> sessions) {
         // A block's marks are all past their grace by then, so what was sent for it is no longer needed.
         sent.removeIf(mark -> mark.end().plus(AFTER_END).plus(GRACE).isBefore(now));
-        List<Integer> due = new ArrayList<>();
+        List<Mark> due = new ArrayList<>();
         for (Block block : blocks(sessions)) {
             for (int minutes : MARKS) {
                 Instant at = block.end().minus(Duration.ofMinutes(minutes));
                 if (!at.isAfter(now) && at.isAfter(now.minus(GRACE)) && !at.isBefore(block.start())
                         && sent.add(new Sent(block.end(), minutes))) {
-                    due.add(minutes);
+                    due.add(new Mark(block, minutes));
                 }
             }
         }

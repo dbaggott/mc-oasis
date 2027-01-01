@@ -707,6 +707,15 @@ if [[ "$reply" != *"Players can turn PvP off 90 seconds after combat."* ]]; then
 fi
 echo "/pvp registered, and /pvp config changes the wait after combat"
 
+# OasisSessions' /autoshutdown is registered. With no schedule to read, there's
+# no session to shut down after.
+reply="$(rcon autoshutdown off)"
+if [[ "$reply" != *"There's no scheduled session to shut down after."* ]]; then
+  echo "error: /autoshutdown off answered the console with '${reply}'" >&2
+  exit 1
+fi
+echo "/autoshutdown registered"
+
 # OasisEnd's /end: the End is disabled until enabled, and takes either.
 # Whether a portal turns an entity away takes an end portal, which a new world
 # has none of near spawn.
@@ -747,7 +756,7 @@ echo "/rules registered"
 # one of the server's own (/tp). It lists neither a namespaced label nor
 # /commands itself. Which ones a player is shown takes a player.
 reply="$(rcon commands | sed 's/\x1b\[[0-9;]*m//g')"
-for command in ban chest egg end endersee freeze graves "grim spectate" invsee locatorbar mute offduty onduty pvp rules silence technoblade tp unfreeze unsilence; do
+for command in autoshutdown ban chest egg end endersee freeze graves "grim spectate" invsee locatorbar mute offduty onduty pvp rules silence technoblade tp unfreeze unsilence; do
   if [[ "$reply" != *"/${command} - "* ]]; then
     echo "error: /commands didn't list /${command}: '${reply}'" >&2
     exit 1
