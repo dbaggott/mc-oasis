@@ -43,7 +43,7 @@ public final class OasisSessions extends JavaPlugin {
     private static final long FETCH_INTERVAL_TICKS = 60 * TICKS_PER_SECOND;
 
     private final Countdown countdown = new Countdown();
-    private final AutoShutdown autoShutdown = new AutoShutdown();
+    private final AutoShutdown autoShutdown = new AutoShutdown(Instant.now());
     private HttpClient http;
     private HttpRequest request;
     // Written by the fetch, off the main thread; empty until a fetch succeeds.
@@ -102,19 +102,22 @@ public final class OasisSessions extends JavaPlugin {
     }
 
     private void tick() {
-        for (Countdown.Mark mark : countdown.due(Instant.now(), sessions)) {
-            announce(Countdown.message(mark.minutes()));
-            Duration left = AutoShutdown.after(mark);
-            if (mark.minutes() > 0 || left.isNegative() || !autoShutdown.isOn(mark.block()) || Files.exists(HOLD)) {
-                continue;
-            }
-            if (left.isZero()) {
-                getLogger().info("Shutting the server down after the session");
-                getServer().shutdown();
-                return;
-            }
-            announce("The server shuts down in " + left.toMinutes() + " minutes");
+        Instant now = Instant.now();
+        List<Session> current = sessions;
+        for (int minutes : countdown.due(now, current)) {
+            announce(Countdown.message(minutes));
         }
+        autoShutdown.check(now, current, Files.exists(HOLD)).ifPresent(step -> {
+            switch (step) {
+                case AutoShutdown.Warn(long minutes) -> announce("The server shuts down in " + minutes
+                        + (minutes == 1 ? " minute" : " minutes"));
+                case AutoShutdown.Cancel() -> announce("The server is no longer shutting down");
+                case AutoShutdown.ShutDown() -> {
+                    getLogger().info("Shutting the server down after the session");
+                    getServer().shutdown();
+                }
+            }
+        });
     }
 
     // Messages go to a sender as an Audience: CommandSender's own sendMessage
@@ -129,9 +132,9 @@ public final class OasisSessions extends JavaPlugin {
     }
 
     private int turn(boolean on, CommandSourceStack source) {
-        AutoShutdown.next(Instant.now(), sessions).ifPresent(block -> {
+        autoShutdown.next(Instant.now(), sessions).ifPresent(block -> {
             if (on) {
-                autoShutdown.turnOn(block);
+                autoShutdown.turnOn();
             } else {
                 autoShutdown.turnOff(block);
             }
@@ -144,7 +147,7 @@ public final class OasisSessions extends JavaPlugin {
     private int report(CommandSourceStack source) {
         Audience sender = source.getSender();
         Instant now = Instant.now();
-        Optional<Countdown.Block> next = AutoShutdown.next(now, sessions);
+        Optional<Countdown.Block> next = autoShutdown.next(now, sessions);
         if (next.isEmpty()) {
             sender.sendMessage(Component.text("There's no scheduled session to shut down after.", NamedTextColor.RED));
             return 0;
@@ -156,10 +159,9 @@ public final class OasisSessions extends JavaPlugin {
             sender.sendMessage(Component.text("Auto-shutdown is on, but the server is being held up (" + HOLD
                     + "), so it won't shut down.", NamedTextColor.GREEN));
         } else {
-            Duration left = Duration.between(now, AutoShutdown.at(block));
+            Duration left = Duration.between(now, autoShutdown.at(block, now));
             sender.sendMessage(Component.text("Auto-shutdown is on: the server shuts down in " + left.toHours() + "h "
-                    + left.toMinutesPart() + "m, " + AutoShutdown.DELAY.toMinutes()
-                    + " minutes after the session's scheduled end.", NamedTextColor.GREEN));
+                    + left.toMinutesPart() + "m.", NamedTextColor.GREEN));
         }
         return Command.SINGLE_SUCCESS;
     }

@@ -49,7 +49,7 @@ public final class CountdownTest {
         check(failures, new Countdown().due(fifteen.plusSeconds(61), one).isEmpty(),
                 "a mark over a minute past at the first check is skipped");
         Countdown justLate = new Countdown();
-        check(failures, minutes(justLate.due(fifteen.plusSeconds(59), one)).equals(List.of(15)),
+        check(failures, justLate.due(fifteen.plusSeconds(59), one).equals(List.of(15)),
                 "a mark under a minute past at the first check fires");
         check(failures, justLate.due(fifteen.plusSeconds(59), one).isEmpty(), "and only once");
 
@@ -123,16 +123,12 @@ public final class CountdownTest {
             Instant until) {
         Map<Instant, List<Integer>> fired = new TreeMap<>();
         for (Instant now = from; now.isBefore(until); now = now.plusSeconds(1)) {
-            List<Integer> due = minutes(countdown.due(now, sessions));
+            List<Integer> due = countdown.due(now, sessions);
             if (!due.isEmpty()) {
                 fired.put(now, due);
             }
         }
         return fired;
-    }
-
-    private static List<Integer> minutes(List<Countdown.Mark> due) {
-        return due.stream().map(Countdown.Mark::minutes).toList();
     }
 
     private static List<Integer> marks(Map<Instant, List<Integer>> fired) {

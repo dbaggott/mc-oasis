@@ -26,13 +26,10 @@ final class Countdown {
     static final List<Integer> MARKS = List.of(30, 15, 5, 4, 3, 2, 1, 0, -1, -5, -15, -30);
     private static final Duration GRACE = Duration.ofMinutes(1);
     /** The last mark's distance past the end: a session starting within it continues the block. */
-    private static final Duration AFTER_END = Duration.ofMinutes(-MARKS.getLast());
+    static final Duration AFTER_END = Duration.ofMinutes(-MARKS.getLast());
 
     /** One or more sessions counted down as one, ending when the last ends. */
     record Block(Instant start, Instant end) { }
-
-    /** A mark of a block's countdown, {@code minutes} before the block's end. */
-    record Mark(Block block, int minutes) { }
 
     private record Sent(Instant end, int minutes) { }
 
@@ -65,16 +62,16 @@ final class Countdown {
     }
 
     /** The marks due at {@code now}, in order, each of which is then counted as sent. */
-    List<Mark> due(Instant now, List<Session> sessions) {
+    List<Integer> due(Instant now, List<Session> sessions) {
         // A block's marks are all past their grace by then, so what was sent for it is no longer needed.
         sent.removeIf(mark -> mark.end().plus(AFTER_END).plus(GRACE).isBefore(now));
-        List<Mark> due = new ArrayList<>();
+        List<Integer> due = new ArrayList<>();
         for (Block block : blocks(sessions)) {
             for (int minutes : MARKS) {
                 Instant at = block.end().minus(Duration.ofMinutes(minutes));
                 if (!at.isAfter(now) && at.isAfter(now.minus(GRACE)) && !at.isBefore(block.start())
                         && sent.add(new Sent(block.end(), minutes))) {
-                    due.add(new Mark(block, minutes));
+                    due.add(minutes);
                 }
             }
         }
