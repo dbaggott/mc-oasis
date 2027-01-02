@@ -44,9 +44,9 @@
 
 server  paper          26.3-277      7b1ede07ecd07adea3b6fa1f6438a4e05c9ad7884306f9f91529e702be66c425  https://fill-data.papermc.io/v1/objects/7b1ede07ecd07adea3b6fa1f6438a4e05c9ad7884306f9f91529e702be66c425/paper-26.3-277.jar
 
-plugin  Geyser-Spigot  2.13.0-1359   0303a7bbdab52ba7d8474b45aea3336119228687ef696cae9d95f397ba32695a  https://download.geysermc.org/v2/projects/geyser/versions/2.13.0/builds/1359/downloads/spigot
+plugin  Geyser-Spigot  2.13.0-1360   a480e97a6c55611dcd39ff8325b9b589f03b64cd3c0be64eb556da28c08dbf9a  https://download.geysermc.org/v2/projects/geyser/versions/2.13.0/builds/1360/downloads/spigot
 plugin  floodgate      2.2.5-143     139e2cf7fbe5cc58f2533c1fc560395cbf1b7cd304667c6b19537e1486c628f1  https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/143/downloads/spigot
-extension  mcxboxbroadcast  167  cc094853495484e00e5d4f8836dfc079193d85692c4ca5ed11c177ec6418ea5b  https://github.com/MCXboxBroadcast/Broadcaster/releases/download/167/MCXboxBroadcastExtension.jar
+extension  mcxboxbroadcast  168  d61c04ecd742559fb4b0243533d8ab86dc2516c8f1abf2175e1e4276fe9e970c  https://github.com/MCXboxBroadcast/Broadcaster/releases/download/168/MCXboxBroadcastExtension.jar
 plugin  Chunky         1.5.123       a41a6e60f4c533a0f963a8678b85c22a0effba976b7587b0789bce806b339eef  https://cdn.modrinth.com/data/fALzjamp/versions/5DNJikGG/Chunky-Bukkit-1.5.123.jar
 plugin  ViaVersion     5.13.2           76868b1f77c0dfafe844120ff8048e26f899b21e3e8e1653111e4ffdff7cf67e  https://cdn.modrinth.com/data/P1OZGk5p/versions/kKCCUxhD/ViaVersion-5.13.2.jar
 plugin  ViaBackwards   5.13.2           160582b694ceb3353bcaec726bab11570c52b5349e5dec457f2ce8263c00dc85  https://cdn.modrinth.com/data/NpvuJQoq/versions/dEwi3U1a/ViaBackwards-5.13.2.jar
